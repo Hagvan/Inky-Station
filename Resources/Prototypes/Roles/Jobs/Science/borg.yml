@@ -9,13 +9,11 @@
   - !type:RoleTimeRequirement
     role: JobBorg
     time: 5h
-  weight: 10
   icon: JobIconStationAi
   supervisors: job-supervisors-rd
   jobEntity: StationAiBrain
   jobPreviewEntity: PlayerStationAiPreview
   applyTraits: false
-  whitelisted: true # inky - revert this later when https://github.com/Inky-Station/Inky-Station/issues/105 is fixed
 
 - type: job
   id: Borg
@@ -27,5 +25,6 @@
       time: 10h
   icon: JobIconBorg
   supervisors: job-supervisors-rd
+  guides: [ Cyborgs ]
   jobEntity: PlayerBorgBattery
   applyTraits: true

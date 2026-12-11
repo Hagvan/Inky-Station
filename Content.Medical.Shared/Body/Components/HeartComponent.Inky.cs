@@ -1,4 +1,5 @@
 using Content.Shared.Alert;
+using Content.Shared.FixedPoint;
 
 namespace Content.Medical.Shared.Body;
 
@@ -8,31 +9,37 @@ public sealed partial class HeartComponent
     /// The starting heartrate AKA what it should be
     /// </summary>
     [DataField]
-    public float NormalHeartRate = 100f;
-
-    [DataField]
-    public float MaxHeartRate = 310f;
-
-    [DataField]
-    public float MinHeartRate = 0f;
+    public float NormalRate = 80f;
 
     /// <summary>
-    /// amount of heartrate being added or reduced per second
-    /// aims to be at StartingHeartRate
+    /// After what BPM the heartrate becomes critical
     /// </summary>
     [DataField]
-    public float StabilisationRate = 1f;
+    public float CriticalRate = 290f;
 
     /// <summary>
-    /// if the current heartrate is +FibrillationCap or -FibrillationCap from the starting heart rate,
+    /// After MaxHeartRate is reached, every second the heart has an X% chance of stopping
+    /// </summary>
+    [DataField]
+    public float CriticalStopChance = 0.1f;
+
+    /// <summary>
+    /// extra factor for the parabolic formula
+    /// cbrt((cur - norm)(cur - minfib)(cur - maxfib))
+    /// </summary>
+    [DataField]
+    public float RateUpdateModifier = 0.02f;
+
+    /// <summary>
+    /// if the current heartrate is beyond fibrillation caps,
     /// the entity will receive a fibrillation alert and will stop stabilising on itself,
-    /// eventually reaching either min or max cap on the heartrate
+    /// eventually reaching into a cap of the heartrate
     /// </summary>
     [DataField]
-    public float FibrillationCap = 50f;
+    public Vector2 FibrillationCaps = new(40f, 210f);
 
     [ViewVariables, AutoNetworkedField]
-    public float CurrentHeartRate;
+    public float CurrentRate;
 
     [DataField]
     public ProtoId<AlertPrototype>? FibrillationAlert = "Fibrillations";

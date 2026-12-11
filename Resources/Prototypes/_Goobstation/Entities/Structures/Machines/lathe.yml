@@ -39,6 +39,8 @@
     - MiscSignallersStatic
     - NailgunStatic
     - NailsStatic
+    - ReactorPartsBasic
+    - EngineeringExplosivesStatic
     dynamicPacks:
     - ConstructionBagOfHolding
     - AdvancedTools
@@ -46,7 +48,6 @@
     - EngineeringWeapons
     - PowerCells
     - Equipment
-    # - ServiceWeapons
     - SpecOpsGoogles
     - EngineeringBoards
     - SharedBoards
@@ -56,6 +57,7 @@
     - ScienceClothing
     - TraumaScienceClothing
     - UpgradeKits
+    - ReactorCircuitboards
   - type: EmagLatheRecipes
     emagStaticPacks:
     - NailgunEvilStatic
@@ -102,6 +104,7 @@
     - MiningToolsStatic
     - MiscSignallersStatic
     - CargoStatic
+    - PartsStatic
     dynamicPacks:
     - AdvancedTools
     - Mining
@@ -124,6 +127,7 @@
   - type: EmagLatheRecipes
     emagStaticPacks:
     - SalvageExplosivesStatic # Seismic charges - they're pretty cheap in salvage vendor anyway so why not
+    - SecurityPreciseDemolitionStatic
     emagDynamicPacks:
     - SecurityExplosives
   - type: MaterialStorage
@@ -173,6 +177,7 @@
     - PowerCellsStatic
     - ElectronicsStatic
     - SurgeryStatic
+    - ScienceStatic
     - ScienceBoardsStatic
     - ScienceExplosives
     - GrenadeTriggersStatic
@@ -190,6 +195,7 @@
     - Chemistry
     - Janitor
     - Equipment
+    - MedicalBoards #Inky
     # - ServiceWeapons
     - Surgery
     - SpecOpsGoogles
@@ -209,6 +215,8 @@
 #    - Translators # inky edit start - kill translators
 #    - TranslatorImplanters # inky edit start - kill translators
   - type: EmagLatheRecipes
+    emagStaticPacks:
+    - SecurityPreciseDemolitionStatic
     emagDynamicPacks:
     - MechBoardsSecurity
     - MechBoardsCargo
@@ -246,7 +254,6 @@
     runningState: icon
     staticPacks:
     - ServiceBoardsStatic
-    - ServiceBoardsStaticGoob
     - MaterialsStatic
     - LightsStatic
     - ServiceStatic
@@ -256,15 +263,10 @@
     - TapeRecorderStatic
     - CondimentStatic
     dynamicPacks:
-    # <Trauma>
-    - ServiceBoardsTrauma
-    - ServiceBoardsGoob
 #    - Translators # inky edit
-    # </Trauma>
     - Janitor
     - Instruments
     - FauxTiles
-    # - ServiceWeapons
     - MedicalMisc
     - MechBoardsCivilian
     - MechWeaponsCivilian
@@ -272,12 +274,10 @@
     - SharedBoards
     - CameraBoards
     - ServiceTools
-    - ServiceBoardsGoob # goob
-    # Einstein Engines Packs
-#    - Translators # inky edit start - kill translators
   - type: EmagLatheRecipes
     emagStaticPacks:
     - ServiceBoardsEvilStatic # Donk Co microwave circiutboard
+  - type: MasterSiloClient # probably only lathe in service
   - type: MaterialStorage
     whitelist:
       tags:

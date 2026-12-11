@@ -1,11 +1,16 @@
 // <Trauma>
 using Content.Goobstation.Common.Body;
+using Content.Inky.Common.CCVar;
 using Content.Medical.Common.Body;
+using Content.Shared.Alert;
+using Content.Shared.Atmos.EntitySystems;
 using Content.Shared.Body;
+using Content.Shared.EntityConditions;
 using Robust.Shared.Timing;
+using Robust.Shared.Configuration;
 // </Trauma>
 using Content.Shared.Body.Components;
-using Content.Shared.Ghost;
+using Content.Shared.Ghost.Components;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
@@ -21,6 +26,16 @@ public sealed partial class BrainSystem : EntitySystem
     // </Trauma>
     [Dependency] private SharedMindSystem _mindSystem = default!;
 
+    // inkymed
+    [Dependency] private AlertsSystem _alerts = default!;
+    [Dependency] private SharedAtmosphereSystem _ilya = default!;
+    [Dependency] private SharedEntityConditionsSystem _entcond = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+
+    [Dependency] private EntityQuery<BrainComponent> _brainQ = default!;
+    [Dependency] private EntityQuery<OrganComponent> _organQ = default!;
+    // /inkymed
+
     public override void Initialize()
     {
         base.Initialize();
@@ -28,6 +43,10 @@ public sealed partial class BrainSystem : EntitySystem
         SubscribeLocalEvent<BrainComponent, OrganGotInsertedEvent>(OnAdded); // Shitmed - actual event handler
         SubscribeLocalEvent<BrainComponent, OrganGotRemovedEvent>(OnRemoved); // Shitmed - actual event handler
         SubscribeLocalEvent<BrainComponent, PointAttemptEvent>(OnPointAttempt);
+
+        // inkymed
+        InitializeInky();
+        // /inkymed
     }
 
     private void HandleMind(EntityUid newEntity, EntityUid oldEntity)

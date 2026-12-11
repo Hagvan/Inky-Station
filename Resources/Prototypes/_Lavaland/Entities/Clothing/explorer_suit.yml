@@ -34,15 +34,14 @@
     damageCoefficient: 0.6
   - type: ContainerContainer
     containers:
-      toggleable-clothing: !type:Container {}
+      toggleable-clothing: !type:ContainerSlot
   - type: ToggleableClothing
-    clothingPrototypes:
-      head: LavalandEquipmentExplorerHood
+    clothingPrototype: LavalandEquipmentExplorerHood
   - type: Construction
     graph: ExplorerSuit
     node: start
   - type: FireProtection
-    reduction: 0.4
+    reduction: 0.5
   - type: PressureArmorChange
   - type: PressureEfficiency
   - type: Tag
@@ -105,7 +104,7 @@
   - type: ExplosionResistance
     damageCoefficient: 0.5
   - type: FireProtection
-    reduction: 0.5
+    reduction: 0.63
   - type: Sprite
     sprite: _Lavaland/Equipment/explorer_suit.rsi
     state: reinforced1-icon
@@ -113,8 +112,7 @@
     sprite: _Lavaland/Equipment/explorer_suit.rsi
     equippedState: reinforced1-equipped-OUTERCLOTHING
   - type: ToggleableClothing
-    clothingPrototypes:
-      head: LavalandEquipmentExplorerHoodReinforced1
+    clothingPrototype: LavalandEquipmentExplorerHoodReinforced1
   - type: Construction
     graph: ExplorerSuit
     node: reinforced1
@@ -165,10 +163,9 @@
   - type: ExplosionResistance
     damageCoefficient: 0.4
   - type: FireProtection
-    reduction: 0.6
+    reduction: 0.75
   - type: ToggleableClothing
-    clothingPrototypes:
-      head: LavalandEquipmentExplorerHoodReinforced2
+    clothingPrototype: LavalandEquipmentExplorerHoodReinforced2
   - type: Construction
     graph: ExplorerSuit
     node: reinforced2
@@ -219,10 +216,9 @@
   - type: ExplosionResistance
     damageCoefficient: 0.3
   - type: FireProtection
-    reduction: 0.7
+    reduction: 0.88
   - type: ToggleableClothing
-    clothingPrototypes:
-      head: LavalandEquipmentExplorerHoodReinforced3
+    clothingPrototype: LavalandEquipmentExplorerHoodReinforced3
   - type: Construction
     graph: ExplorerSuit
     node: reinforced3

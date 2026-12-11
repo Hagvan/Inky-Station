@@ -337,7 +337,10 @@
       Brain:
       - type: OhioAccent
       - type: RatvarianLanguage
-      - type: Clumsy
+#      - type: Clumsy
+      # inkymed
+      - type: Lobotomised
+      # /inkymed
     inverse: true
   - type: SurgeryPartCondition
     parts: [ Head ]
@@ -360,6 +363,9 @@
       Brain:
       - type: OhioAccent
       - type: RatvarianLanguage
-      - type: Clumsy
+#      - type: Clumsy
+      # inkymed
+      - type: Lobotomised
+      # /inkymed
   - type: SurgeryPartCondition
     parts: [ Head ]

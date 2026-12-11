@@ -3,6 +3,7 @@
 using Content.Shared.EntityConditions;
 using Content.Shared.EntityEffects;
 using Content.Shared.Weapons.Melee.Events;
+using System.Linq;
 
 namespace Content.Trauma.Shared.Weapons.Melee;
 
@@ -11,20 +12,18 @@ public sealed partial class EffectsOnMeleeHitSystem : EntitySystem
     [Dependency] private SharedEntityEffectsSystem _effects = default!;
     [Dependency] private SharedEntityConditionsSystem _conditions = default!;
 
-    public override void Initialize()
-    {
-        base.Initialize();
-
-        SubscribeLocalEvent<EffectsOnMeleeHitComponent, MeleeHitEvent>(OnHit);
-    }
-
+    [SubscribeLocalEvent]
     private void OnHit(Entity<EffectsOnMeleeHitComponent> ent, ref MeleeHitEvent args)
     {
         if (TerminatingOrDeleted(ent))
             return;
 
         if (args.HitEntities.Count == 0)
+        {
+            if (args.IsHit && ent.Comp.MissEffects is { } missEffects)
+                _effects.ApplyEffects(args.User, missEffects, user: args.User);
             return;
+        }
 
         var user = args.User;
         var targetEffects = ent.Comp.TargetEffects;
@@ -32,8 +31,8 @@ public sealed partial class EffectsOnMeleeHitSystem : EntitySystem
 
         if (!ent.Comp.EffectForEveryHit)
         {
-            var target = args.HitEntities[0];
-            if (ent.Comp.TargetConditions is { } targetConds && !_conditions.TryConditions(target, targetConds))
+            var target = args.HitEntities.First();
+            if (ent.Comp.TargetConditions is { } targetConds && !_conditions.TryConditions(target, targetConds, user))
                 return;
 
             DoEffects(targetEffects, userEffects, user, target);
@@ -42,7 +41,7 @@ public sealed partial class EffectsOnMeleeHitSystem : EntitySystem
 
         foreach (var target in args.HitEntities)
         {
-            if (ent.Comp.TargetConditions is { } targetConds && !_conditions.TryConditions(target, targetConds))
+            if (ent.Comp.TargetConditions is { } targetConds && !_conditions.TryConditions(target, targetConds, user))
                 continue;
 
             DoEffects(targetEffects, userEffects, user, target);

@@ -6,6 +6,8 @@
   id: WeaponLauncherNonLethal
   description: Essentially a scaled up flare gun that takes 40mm shells; mechanical safety features prevent the loading and firing of lethal grenades.
   components:
+  - type: WeaponClass
+    class: NonLethal
   - type: Sprite
     sprite: _Goobstation/Objects/Weapons/Guns/Launchers/riotlauncher.rsi
     layers:
@@ -20,7 +22,8 @@
   - type: Gun
     fireRate: 0.5
   - type: Item
-    size: Huge
+    size: Large
+    shape: null # undoes flare gun's unique shape
     sprite: _Goobstation/Objects/Weapons/Guns/Launchers/riotlauncher.rsi
   - type: ItemSlots
     slots:

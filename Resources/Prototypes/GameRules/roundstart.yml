@@ -3,6 +3,15 @@
   abstract: true
   components:
   - type: GameRule
+  - type: DynamicRuleCost # inky - we dont use this anyway but it fixes tests
+    cost: 100
+
+- type: entity
+  id: BaseSilentGameRule
+  abstract: true
+  components:
+  - type: GameRule
+    silent: true
 
 - type: entity
   parent: BaseGameRule
@@ -36,15 +45,19 @@
     #- id: SubXenoborgs # no
     #  prob: 0.05
     - id: SubHeretic
-      prob: 0.2
+      prob: 0.1
     - id: Devil
       prob: 0.05
     - id: ShadowlingRoundstart
-      prob: 0.05
-    - id: SubDuoAbductor
-      prob: 0.05
-    - id: WraithRoundstart
       prob: 0.02
+    - id: SubDuoAbductor
+      prob: 0.03
+    - id: WraithRoundstart
+      prob: 0.05
+    - id: SubVampire
+      prob: 0.25
+    - id: SubChangeling
+      prob: 0.1 # extinct predator species...
     # </Trauma>
 
 - type: entity
@@ -68,6 +81,8 @@
       prob: 0.05
     - id: WraithRoundstart
       prob: 0.02
+    - id: SubChangeling
+      prob: 0.5
     # </Trauma>
 
 - type: entity
@@ -91,6 +106,10 @@
       prob: 0.05
     - id: WraithRoundstart
       prob: 0.02
+    - id: SubVampire
+      prob: 0.2
+    - id: SubChangeling
+      prob: 0.05
     # </Trauma>
 
 - type: entity
@@ -101,6 +120,8 @@
     rules:
     - id: Thief
       prob: 0.5
+    - id: SubChangeling # Trauma - use sub version
+      prob: 0.25
 
 - type: entity
   parent: BaseGameRule
@@ -116,24 +137,19 @@
   parent: BaseGameRule
   components:
   - type: DeathMatchRule
-    rewardSpawns:
-    - id: HealingToolbox
-    - id: ClothingOuterArmorBasicSlim
-      orGroup: loot
-    - id: ClothingHeadHelmetBasic
-      orGroup: loot
-    - id: SoapNT
-      orGroup: loot
-    - id: Bola
-      orGroup: loot
-    - id: Spear
-      orGroup: loot
-    - id: ClothingShoesGaloshes
-      orGroup: loot
-    - id: FoodPieBananaCream
-      orGroup: loot
-    - id: Stimpack
-      orGroup: loot
+    rewardSpawns: !type:AllSelector
+      children:
+      - id: HealingToolbox
+      - !type:GroupSelector
+        children:
+        - id: ClothingOuterArmorBasicSlim
+        - id: ClothingHeadHelmetBasic
+        - id: SoapNT
+        - id: Bola
+        - id: Spear
+        - id: ClothingShoesGaloshes
+        - id: FoodPieBananaCream
+        - id: Stimpack
   - type: KillCalloutRule
   - type: PointManager
   - type: RespawnDeadRule
@@ -161,6 +177,9 @@
   parent: BaseGameRule
   id: BaseNukeopsRule
   components:
+  # <Trauma>
+  - type: NewAntagOrEvac
+  # </Trauma>
   - type: RandomMetadata #this generates the random operation name cuz it's cool.
     nameSegments:
     - NamesOperationPrefix
@@ -212,13 +231,13 @@
   - type: DynamicRuleCost
     cost: 200
 
-# Goobstation
 - type: entity
   abstract: true
   parent: BaseGameRule
-  id: BaseTraitorRuleNoObjectives
+  id: BaseTraitorRuleNoObjectives # Trauma - add NoObjectives, added objectives separately
   components:
   # <Trauma>
+  - type: RoundEndJobListingsInfo
   - type: AntagPlayerEffects
     effects:
     - !type:NestedEffect
@@ -229,6 +248,8 @@
   # TODO: uplink in yml
   - type: AntagSelection
     agentName: traitor-round-end-agent-name
+  - type: DynamicRuleCost
+    cost: 100
 
 - type: entity
   abstract: true
@@ -254,7 +275,7 @@
     lateJoinAdditional: true
     antags:
     - !type:LinearAntagCount
-      playerRatio: 6 # Trauma
+      playerRatio: 10
       proto: Traitor
       range:
         min: 1
@@ -273,48 +294,11 @@
       proto: TraitorReinforcement
 
 - type: entity
-  id: Changeling
-  parent: [BaseGameRule, BaseRoundstartAntagRule]
-  components:
-  # <Trauma>
-  - type: ChangelingRule
-  - type: AntagRandomObjectives
-    sets:
-    - groups: ChangelingObjectiveGroups
-    maxDifficulty: 5
-  - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: ChangelingSkills
-  # </Trauma>
-  - type: GameRule
-    minPlayers: 15 # Trauma - was 25
-  - type: AntagSelection
-    lateJoinAdditional: true # Trauma
-    selectionTime: PrePlayerSpawn
-    agentName: changeling-round-end-agent-name
-    antags:
-    - !type:LinearAntagCount
-      proto: Changeling
-      playerRatio: 12 # Trauma - was 15
-      range:
-        min: 1
-        max: 4 # Trauma - was 3
-  - type: AntagObjectives
-    objectives:
-    - ChangelingSurviveObjective
-    # <Trauma>
-    - ChangelingStealDNAObjective
-    - ChangelingAbsorbObjective
-    - EscapeIdentityObjective
-    # </Trauma>
-
-- type: entity
   id: Revolutionary
   parent: [BaseGameRule, BaseRoundstartAntagRule]
   components:
   - type: GameRule
-    minPlayers: 20 # Trauma - was 15
+    minPlayers: 15
   - type: RevolutionaryRule
   - type: AntagSelection
     selectionTime: PrePlayerSpawn
@@ -425,7 +409,7 @@
       proto: Xenoborg
       count: 4
   - type: DynamicRuleCost
-    cost: 200
+    cost: 100
 
 - type: entity
   parent: [ BaseXenoborgsRule, BaseRoundstartAntagRule]
@@ -550,7 +534,7 @@
 # variation passes
 - type: entity
   id: BasicRoundstartVariation
-  parent: BaseGameRule
+  parent: BaseSilentGameRule
   components:
   - type: RoundstartStationVariationRule
     rules:

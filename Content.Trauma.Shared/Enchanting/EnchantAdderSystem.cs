@@ -57,8 +57,8 @@ public sealed partial class EnchantAdderSystem : EntitySystem
         var name = Name(target);
 
         var msg = $"You inscribe the {name} with magical ink...";
-        _popup.PopupClient(msg, target, user);
-        PredictedQueueDel(ent);
+        _popup.PopupEntity(msg, target, user);
+        QueueDel(ent);
 
         _meta.SetEntityName(target, ent.Comp.Name);
         _meta.SetEntityDescription(target, ent.Comp.Desc);

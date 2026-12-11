@@ -264,8 +264,9 @@
   name: Syndicate Reinforcement Role
   components:
   - type: MindRole
-    roleType: Familiar
+    roleType: TeamAntagonist
     subtype: role-subtype-traitor-reinforcement
+    antagPrototype: GenericTeamAntagonist
 
 
 # Xenoborgs
@@ -339,7 +340,7 @@
     currencyWhitelist:
     - EvolutionPoint
     balance:
-      EvolutionPoint: 6
+      EvolutionPoint: 10 # inky - keep in sync with Content.Goobstation.Server/Changeling/GameTicking/Rules/ChangelingRuleSystem.cs
   # </Trauma>
   - type: MindRole
     antagPrototype: Changeling

@@ -1,7 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Disruption
-
 - type: listing
   id: UplinkCrateNPCGondola
   name: uplink-gondola-name
@@ -18,7 +16,7 @@
   description: uplink-carpcaller-desc
   productEntity: CarpCaller
   cost:
-    Telecrystal: 35 # inky
+    Telecrystal: 30 # inky
   categories:
     -  UplinkDisruption
 
@@ -40,7 +38,8 @@
   cost:
     Telecrystal: 12 # inky
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
+  restockTime: 300 # Trauma
   conditions:
   - !type:StoreWhitelistCondition
     blacklist:
@@ -57,7 +56,7 @@
   cost:
     Telecrystal: 6 # inky
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -72,7 +71,7 @@
   cost:
     Telecrystal: 4 # inky
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -87,7 +86,7 @@
   cost:
     Telecrystal: 2
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -102,7 +101,7 @@
   cost:
     Telecrystal: 12
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -111,28 +110,13 @@
 
 - type: listing
   id: UplinkSupermatterGrenadeNukeops
-  name: uplink-supermatter-grenade-name
-  description: uplink-supermatter-grenade-desc
+  name: uplink-singularity-grenade-name
+  description: uplink-singularity-grenade-desc
   productEntity: SupermatterGrenade
   cost:
     Telecrystal: 10
   categories:
-  - UplinkExplosives
-  conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - NukeOpsUplink
-
-- type: listing
-  id: UplinkWhiteholeGrenadeNukeops
-  name: uplink-whitehole-grenade-name
-  description: uplink-whitehole-grenade-desc
-  productEntity: WhiteholeGrenade
-  cost:
-    Telecrystal: 2
-  categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -147,7 +131,7 @@
   cost:
     Telecrystal: 4
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -156,13 +140,13 @@
 
 - type: listing
   id: UplinkC4BundleNukeops
-  name: uplink-c4-bundle-name
+  name: uplink-c4-bundle-name-trauma # Trauma - Added -trauma
   description: uplink-c4-bundle-desc
   productEntity: ClothingBackpackDuffelSyndicateC4tBundle
   cost:
-    Telecrystal: 25 # inky
+    Telecrystal: 24
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -177,7 +161,7 @@
   cost:
     Telecrystal: 2
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -192,7 +176,7 @@
   cost:
     Telecrystal: 11
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -207,7 +191,7 @@
   cost:
     Telecrystal: 4
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -222,7 +206,7 @@
   cost:
     Telecrystal: 4
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -231,23 +215,12 @@
 
 # Weaponry
 
-# - type: listing
-#   id: UplinkEswordDouble
-#   name: uplink-esword-double-name
-#   description: uplink-esword-double-desc
-#   icon: { sprite: /Textures/Objects/Weapons/Melee/e_sword_double.rsi, state: icon }
-#   productEntity: EnergySwordDouble
-#   cost:
-#     Telecrystal: 80
-#   categories:
-#   - UplinkWeaponry
-
 - type: listing
   id: UplinkContractorBaton
   name: uplink-contractor-baton-name
   description: uplink-contractor-baton-desc
   icon: { sprite: /Textures/_Goobstation/Objects/Weapons/Melee/contractor_baton.rsi, state: uplink }
-  productEntity: ContractorBaton
+  productEntity: BriefcaseWeaponContractorBatonFilled
   cost:
     Telecrystal: 35
   categories:
@@ -264,7 +237,8 @@
   id: UplinkFireAxeFlaming
   name: uplink-fire-axe-flaming-name
   description: uplink-fire-axe-flaming-desc
-  productEntity: FireAxeFlaming
+  icon: { sprite: /Textures/Objects/Weapons/Melee/fireaxeflaming.rsi, state: icon }
+  productEntity: BriefcaseWeaponFireaxeFilled
   cost:
     Telecrystal: 65
   categories:
@@ -275,7 +249,7 @@
   name: uplink-weapon-burner-name
   description: uplink-weapon-burner-desc
   icon: { sprite: /Textures/_Goobstation/Objects/Weapons/Guns/Rifles/burner.rsi, state: icon }
-  productEntity: WeaponRifleBurner
+  productEntity: BriefcaseWeaponBurnerFilled
   cost:
     Telecrystal: 100
   categories:
@@ -285,15 +259,17 @@
     whitelist:
       tags:
       - NukeOpsUplink
+      components:
+      - SpyRule
 
 - type: listing
   id: UplinkBowHardlight
   name: uplink-hardlight-bow-name
   description: uplink-hardlight-bow-desc
   icon: { sprite:  /Textures/_Goobstation/Objects/Weapons/Guns/Bow/hardlight_bow.rsi, state: icon }
-  productEntity: BowHardlight
+  productEntity: BriefcaseWeaponHardlightBowFilled
   cost:
-    Telecrystal: 60
+    Telecrystal: 90
   categories:
   - UplinkWeaponry
   conditions:
@@ -309,7 +285,7 @@
   icon: { sprite: /Textures/_Goobstation/Objects/Weapons/Guns/Pistols/Dualetta.rsi, state: icon }
   productEntity: BriefcaseSyndieDualettaBundleFilled
   cost:
-    Telecrystal: 50
+    Telecrystal: 45
   categories:
   - UplinkWeaponry
 
@@ -317,7 +293,8 @@
   id: UplinkPistolAnaconda
   name: uplink-anaconda-name
   description: uplink-anaconda-desc
-  productEntity: WeaponPistolAnaconda
+  icon: { sprite:  /Textures/_Goobstation/Objects/Weapons/Guns/Pistols/anaconda.rsi, state: icon }
+  productEntity: BriefcaseWeaponAnacondaFilled
   cost:
     Telecrystal: 32 # inky goida
   categories:
@@ -330,7 +307,7 @@
 
 - type: listing
   id: UplinkBulkMosin
-  name: uplink-bulk-mosin-name
+  name: uplink-bulk-mosin-name-trauma # Trauma - Added -trauma
   description: uplink-bulk-mosin-desc
   productEntity: CrateSyndicateBulkMosin
   cost:
@@ -362,7 +339,7 @@
   icon: { sprite: /Textures/Clothing/Head/Helmets/swat_syndicate.rsi, state: icon }
   productEntity: ClothingHeadHelmetSwatSyndicate
   cost:
-    Telecrystal: 10 # inky
+    Telecrystal: 10
   categories:
   - UplinkWearables
 
@@ -392,7 +369,7 @@
   icon: { sprite: /Textures/Clothing/OuterClothing/Hardsuits/syndiecommander.rsi, state: icon }
   productEntity: ClothingOuterHardsuitSyndieCommander
   cost:
-    Telecrystal: 75 # novelty item for the larp, doesnt come with bundle though because bulky fuck
+    Telecrystal: 100 # novelty item for the larp, doesnt come with bundle though because bulky fuck
   categories:
   - UplinkWearables
   conditions:
@@ -477,11 +454,10 @@
   #    - SurplusBundle
 
 
-
 - type: listing
   id: UplinkLubeGrenade
-  name: Lube grenade
-  description: Make the floor slippery!
+  name: uplink-lube-grenade-name
+  description: uplink-lube-grenade-desc
   productEntity: LubeGrenade
   cost:
     Telecrystal: 10
@@ -496,8 +472,8 @@
 
 - type: listing
   id: UplinkGlueGrenade
-  name: Glue grenade
-  description: Make the floor hard to walk in!
+  name: uplink-glue-grenade-name
+  description: uplink-glue-grenade-desc
   productEntity: GlueGrenade
   cost:
     Telecrystal: 5
@@ -552,9 +528,9 @@
     - UplinkAllies
 
 - type: listing
-  id: uplinkBeeNades    #goob - bee update
-  name: uplink-beenades-name
-  description: uplink-beenades-desc
+  id: UplinkBeeNades  #goob - bee update
+  name: uplink-beenade-name
+  description: uplink-beenade-desc
   productEntity: BeeGrenade
   cost:
     Telecrystal: 15
@@ -623,6 +599,11 @@
     - Passenger
   - !type:ListingLimitedStockCondition
     stock: 1
+  # inky
+  #- !type:BuyerWhitelistCondition
+  #  blacklist:
+  #    components:
+  #    - SurplusBundle
 
 - type: listing
   id: UplinkAdvMimery
@@ -792,7 +773,7 @@
   icon: { sprite: /Textures/Objects/Devices/encryption_keys.rsi, state: ai_label }
   productEntity: BinaryImplanter
   cost:
-    Telecrystal: 5 # goob
+    Telecrystal: 5
   categories:
   - UplinkImplants
 
@@ -825,30 +806,31 @@
   icon: { sprite: _Goobstation/Objects/Misc/sandevistan.rsi, state: icon }
   productEntity: AutosurgeonSandevistan
   cost:
-    Telecrystal: 65 # The urge to make it 65... # inky dont worry twin i got u
+    Telecrystal: 40 # inky this is quite dogshit actually
   categories:
   - UplinkImplants
-  conditions:
-  - !type:StoreWhitelistCondition
-    blacklist:
-      tags:
-      - NukeOpsUplink
+  #conditions: # inky
+  #- !type:StoreWhitelistCondition
+  #  blacklist:
+  #    tags:
+  #    - NukeOpsUplink
 
-- type: listing
-  id: NukieUplinkAutosurgeonSandevistan
-  name: uplink-autosurgeon-sandevistan-name
-  description: uplink-autosurgeon-sandevistan-desc
-  icon: { sprite: _Goobstation/Objects/Misc/sandevistan.rsi, state: icon }
-  productEntity: AutosurgeonSandevistan
-  cost:
-    Telecrystal: 124
-  categories:
-  - UplinkImplants
-  conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - LoneOpsUplink
+# inky
+#- type: listing
+#  id: NukieUplinkAutosurgeonSandevistan
+#  name: uplink-autosurgeon-sandevistan-name
+#  description: uplink-autosurgeon-sandevistan-desc
+#  icon: { sprite: _Goobstation/Objects/Misc/sandevistan.rsi, state: icon }
+#  productEntity: AutosurgeonSandevistan
+#  cost:
+#    Telecrystal: 124
+#  categories:
+#  - UplinkImplants
+#  conditions:
+#  - !type:StoreWhitelistCondition
+#    whitelist:
+#      tags:
+#      - LoneOpsUplink
 
 
 - type: listing
@@ -868,7 +850,7 @@
     whitelist:
     - UplinkAutosurgeonRightMantisBlade
     - UplinkAutosurgeonLeftMantisBlade
-    - UplinkAutosurgeonSandevistan
+    - UplinkAutosurgeonSandevistan # inkee
   - !type:BuyerWhitelistCondition
     blacklist:
       components:
@@ -896,16 +878,16 @@
   categories:
   - UplinkImplants
 
-- type: listing
-  id: UplinkAutosurgeonBerserkerHeart
-  name: uplink-autosurgeon-berserker-heart-name
-  description: uplink-autosurgeon-berserker-heart-desc
-  icon: { sprite: _Goobstation/Objects/Misc/berserker_heart.rsi, state: icon }
-  productEntity: AutosurgeonBerserker
-  cost:
-    Telecrystal: 66
-  categories:
-  - UplinkImplants
+# - type: listing
+#   id: UplinkAutosurgeonBerserkerHeart
+#   name: uplink-autosurgeon-berserker-heart-name
+#   description: uplink-autosurgeon-berserker-heart-desc
+#   icon: { sprite: _Goobstation/Objects/Misc/berserker_heart.rsi, state: icon }
+#   productEntity: AutosurgeonBerserker
+#   cost:
+#     Telecrystal: 66
+#   categories:
+#   - UplinkImplants
 
 - type: listing
   id: UplinkAutosurgeonJumpstarter
@@ -914,7 +896,7 @@
   icon: { sprite: _Goobstation/Objects/Misc/jumpstarter_heart.rsi, state: icon }
   productEntity: AutosurgeonJumpstarter
   cost:
-    Telecrystal: 60
+    Telecrystal: 40 # inky
   categories:
   - UplinkImplants
   conditions:
@@ -995,11 +977,13 @@
     Telecrystal: 20
   categories:
   - UplinkAmmo
-  #conditions: # inky
-  #- !type:StoreWhitelistCondition
-  #  whitelist:
-  #    tags:
-  #    - NukeOpsUplink
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+#      tags:
+#      - NukeOpsUplink # inkeee
+      components:
+      - SpyRule
 
 - type: listing
   id: UplinkMagazineHighCaliber
@@ -1105,28 +1089,22 @@
     Telecrystal: 60
   categories:
   - UplinkWeaponry
-  conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - NukeOpsUplink
-      - ContravendUplink
 
-- type: listing
-  id: UplinkCQCManualChef
-  name: uplink-cqc-name
-  description: uplink-cqc-desc
-  productEntity: CQCManual
-  cost:
-    Telecrystal: 60
-  categories:
-  - UplinkJob
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 1
-  - !type:BuyerJobCondition
-    whitelist:
-    - Chef
+#- type: listing
+#  id: UplinkCapoeiraManual
+#  name: uplink-capoeira-name
+#  description: uplink-capoeira-desc
+#  productEntity: CapoeiraManual
+#  cost:
+#    Telecrystal: 60
+#  categories:
+#  - UplinkJob
+#  conditions:
+#  - !type:ListingLimitedStockCondition
+#    stock: 1
+#  - !type:BuyerJobCondition
+#    whitelist:
+#    - Chef
 
 - type: listing
   id: UplinkCapoeiraManual # inky edit
@@ -1138,20 +1116,22 @@
   categories:
   - UplinkWeaponry
 
-- type: listing
-  id: UplinkMysteriousScroll
-  name: uplink-sleeping-carp-name
-  description: uplink-sleeping-carp-desc
-  productEntity: SleepingCarpScroll
-  cost:
-    Telecrystal: 70
-  categories:
-  - UplinkWeaponry
-  conditions:
-  - !type:StoreWhitelistCondition
-    blacklist:
-      tags:
-      - NukeOpsUplink
+# inky edit
+#- type: listing
+#  id: UplinkMysteriousScroll
+#  name: uplink-sleeping-carp-name
+#  description: uplink-sleeping-carp-desc
+#  productEntity: SleepingCarpScroll
+#  cost:
+#    Telecrystal: 65 # inky
+#  #discountCategory: null # inky
+#  categories:
+#  - UplinkWeaponry
+#  conditions:
+#  - !type:StoreWhitelistCondition
+#    blacklist:
+#      tags:
+#      - NukeOpsUplink
 
 # Explosives
 
@@ -1163,7 +1143,13 @@
   cost:
     Telecrystal: 10  # Goob
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
+  restockTime: 300 # Trauma
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
 
 - type: listing
   id: UplinkPizzaParty
@@ -1173,7 +1159,8 @@
   cost:
     Telecrystal: 50  # Goob Bundle, get 8 pizza bombs and 7 regular pizzas. Bundle + Pizza boxes not telling the dangerous ones justifies the discount.
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
+  restockTime: 300
 
 - type: listing
   id: UplinkM172
@@ -1184,7 +1171,7 @@
   cost:
     Telecrystal: 6 # Basically a worse C4 but ranged
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -1211,7 +1198,7 @@
   cost:
     Telecrystal: 6 # one and a half incendiary grenades, takes up the same space as three
   categories:
-  - UplinkExplosives
+    - UplinkExplosives
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -1248,7 +1235,7 @@
   name: uplink-energy-pickaxe-name
   description: uplink-energy-pickaxe-desc
   icon: { sprite: /Textures/_NF/Objects/Weapons/Melee/energy_pickaxe.rsi, state: icon }
-  productEntity: NFEnergyPickaxe
+  productEntity: BriefcaseWeaponEnergyPickaxeFilled
   cost:
     Telecrystal: 32 # Worse than esword for combat, better for breaching
   categories:
@@ -1325,6 +1312,7 @@
     whitelist:
     - RadioHost
 
+# inky
 - type: listing
   id: UplinkUndeterminedBundle
   name: uplink-undetermined-bundle-name

@@ -15,7 +15,6 @@ public abstract partial class SharedDiseaseSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private INetManager _net = default!;
-    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] protected IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedContainerSystem _container = default!;
@@ -63,21 +62,20 @@ public abstract partial class SharedDiseaseSystem : EntitySystem
     {
         base.Update(frameTime);
 
+        if (_net.IsClient)
+            return; // no point to predict other players' diseases + often missing data
 
         if (_timing.CurTime < _lastUpdated + _updateInterval)
             return;
 
         _lastUpdated += _updateInterval;
 
-        if (!_timing.IsFirstTimePredicted)
-            return;
-
         var query = EntityQueryEnumerator<DiseaseCarrierComponent>();
         // add to a list so that we can EnsureComp disease carriers while we're looping over them without erroring
         _carriers.Clear();
-        while (query.MoveNext(out var uid, out var comp))
+        foreach (var ent in query)
         {
-            _carriers.Add((uid, comp));
+            _carriers.Add(ent);
         }
 
         foreach (var carrier in _carriers)
@@ -330,7 +328,7 @@ public abstract partial class SharedDiseaseSystem : EntitySystem
         if (!Resolve(ent, ref ent.Comp) || !_container.Remove(disease, ent.Comp.Diseases))
             return false;
 
-        PredictedQueueDel(disease);
+        QueueDel(disease);
         return true;
     }
 
@@ -399,7 +397,7 @@ public abstract partial class SharedDiseaseSystem : EntitySystem
         var spawned = PredictedSpawnAtPosition(diseaseId, new EntityCoordinates(ent, Vector2.Zero));
         if (!TryInfect(ent, spawned, force))
         {
-            PredictedDel(spawned);
+            Del(spawned);
             return false;
         }
         disease = spawned;

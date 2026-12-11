@@ -1,18 +1,40 @@
 # Miscellaneous
 - type: loadoutGroup
+  id: Glasses
+  name: loadout-group-glasses
+  minLimit: 0
+  loadouts:
+  # <Trauma>
+  - Eyepatch # Kept you waiting, huh?
+  - EyepatchFlipped # KIRYU-CHAN! also todo: fix this so it actually covers your fucking eye
+  - CheapSunglasses
+  # </Trauma>
+  - Glasses
+  - GlassesJamjar
+  - GlassesJensen
+
+- type: loadoutGroup
   id: Trinkets
   name: loadout-group-trinkets
   minLimit: 0
   maxLimit: 3
   loadouts:
+  # <Trauma>
+  - PersonalAI
+  - GoldenPersonalAI
+  - CrewCassette
+  - FoodSnackLollypopWrapped
+  - FoodSnackLollypopWrappedRainbow
+  - FoodSnackLollypopWrappedCarp
+  - GoldRing
+  - SilverRing
+  - TapeRecorder
+  # </Trauma>
   - FlowerWreath
   - Hairflower
   - Headphones
   - PlushieLizard
   - PlushieSpaceLizard
-  - PersonalAI # Goobstation
-  - GoldenPersonalAI # Goobstation
-  - CrewCassette # Goobstation
   - ThreeCandles
   - Lighter
   - CigPackGreen
@@ -42,17 +64,6 @@
   - ClothingNeckTransPin
   - ClothingNeckAutismPin
   - ClothingNeckGoldAutismPin
-  # <Goob>
-  - FoodSnackLollypopWrapped
-  - FoodSnackLollypopWrappedRainbow
-  - FoodSnackLollypopWrappedCarp
-  # </Goob>
-  - OffsetCane
-  - OffsetCaneWood
-  - OffsetCaneClown
-  - OffsetCaneMime
-  - OffsetCaneNT
-  - Cane
   - TowelColorWhite
   # <Trauma>
   # upstream gutted towels lol
@@ -71,26 +82,23 @@
   - TowelColorMime
   - TowelColorSilver
   - TowelColorGold
-  - GoldRing
-  - SilverRing
-  - Cane
-  - WhiteCane
-  - TapeRecorder
   # </Trauma>
 
 - type: loadoutGroup
-  id: Glasses
-  name: loadout-group-glasses
+  id: AssistiveItems
+  name: loadout-group-assistive-items
   minLimit: 0
+  maxLimit: 1 # Increase this limit in the future once there's more assistive items than just canes!
   loadouts:
-  - Glasses
-  - GlassesJamjar
-  - GlassesJensen
-  - CheapSunglasses # Goobstation
   # <Trauma>
-  - Eyepatch # Kept you waiting, huh?
-  - EyepatchFlipped # KIRYU-CHAN! also todo: fix this so it actually covers your fucking eye
+  - WhiteCane
   # </Trauma>
+  - OffsetCane
+  - OffsetCaneWood
+  - OffsetCaneClown
+  - OffsetCaneMime
+  - OffsetCaneNT
+  - Cane
 
 - type: loadoutGroup
   id: GroupTankHarness
@@ -308,7 +316,9 @@
   name: loadout-group-passenger-neck
   minLimit: 0
   loadouts:
-  - Mantle
+ # <Trauma> It is not possible to play assistant enough to unlock this
+ # - Mantle
+ # </Trauma>
   - OldNeckWrap # EE
 
 - type: loadoutGroup
@@ -346,8 +356,9 @@
   - BartenderJumpsuit
   - BartenderJumpskirt
   - BartenderJumpsuitPurple
-  - ServiceMJ # goob
+  # - ServiceMJ # goob # inky
   - ClothingUniformJumpsuitWaiter #inky
+  - BartenderMJ # inky
 
 - type: loadoutGroup
   id: BartenderOuterClothing
@@ -392,10 +403,11 @@
   - ChefJumpsuit
   - ChefJumpskirt
   # <Trauma>
-  - ServiceMJ
+  # - ServiceMJ - Inky
   - ClothingUniformJumpsuitDisgusting
  # - ClothingUniformJumpsuitWaiter - Inky
   # </Trauma>
+  - ChefMJ #inky
 
 - type: loadoutGroup
   id: ChefOuterClothing
@@ -420,7 +432,8 @@
   - LibrarianJumpskirt
   - CuratorJumpsuit
   - CuratorJumpskirt
-  - ServiceMJ # goob
+ # - ServiceMJ # goob
+  - LibrarianMJ #goob
 
 #- type: loadoutGroup
 #  id: LibrarianJobTrinkets
@@ -483,7 +496,8 @@
   - ChaplainJumpskirt
   - ChaplainRobesLight
   - ChaplainRobesDark
-  - ServiceMJ # goob
+ # - ServiceMJ # goob # inky
+  - ChaplainMJ
 
 - type: loadoutGroup
   id: ChaplainOuterClothing
@@ -501,6 +515,14 @@
   minLimit: 0
   loadouts:
   - ChaplainNeck
+
+- type: loadoutGroup
+  id: ChaplainShoes
+  name: loadout-group-chaplain-shoes
+  loadouts:
+  - BlackShoes
+  - BlackSandals
+  - BrownSandals
 
 #- type: loadoutGroup
 #  id: ChaplainJobTrinkets
@@ -522,7 +544,8 @@
   loadouts:
   - JanitorJumpsuit
   - JanitorJumpskirt
-  - ServiceMJ # goob
+ # - ServiceMJ # goob # inky
+  - JanitorMJ #inky
 
 - type: loadoutGroup
   id: JanitorGloves
@@ -606,6 +629,7 @@
   - ClownSkirt
   - JesterSuit
   - JesterAltSuit
+  - ClownMJ #inky
 
 - type: loadoutGroup
   id: ClownBackpack
@@ -677,6 +701,7 @@
   loadouts:
   - MimeJumpsuit
   - MimeJumpskirt
+  - MimeMJ #inky
 
 - type: loadoutGroup
   id: MimeBackpack
@@ -701,23 +726,6 @@
   - MimeSuspendersRed
   - MimeSuspendersBlack
 
-- type: loadoutGroup
-  id: SurvivalMime
-  name: loadout-group-survival-mime
-  minLimit: 2
-  hidden: true
-  loadouts:
-  # <Trauma>
-  - LoadoutSpeciesPlasma
-  - EmergencySilicon
-  - EmergencyPlasmaMime
-  - EmergencyVapor
-  # </Trauma>
-  - EmergencyNitrogenMime
-  - EmergencyOxygenMime
-  - EmergencySpeciesMothMime
-  - LoadoutSpeciesVoxNitrogen
-
 #- type: loadoutGroup
 #  id: MimeJobTrinkets
 #  name: loadout-group-jobtrinkets
@@ -730,7 +738,8 @@
   loadouts:
   - MusicianJumpsuit
   - MusicianJumpskirt
-  - ServiceMJ # goob
+  # - ServiceMJ # goob # inky
+  - MusicianMJ
 
 - type: loadoutGroup
   id: MusicianOuterClothing
@@ -745,6 +754,9 @@
   minLimit: 0
   maxLimit: 2
   loadouts:
+  # <Trauma>
+  - FretlessBassGuitar
+  # </Trauma>
   - Glockenspiel
   - MusicBox
   - Xylophone
@@ -870,7 +882,7 @@
   id: CargoTechnicianShoes
   name: loadout-group-cargo-technician-shoes
   loadouts:
-  - BlackShoes
+  - WorkBoots # Trauma - was BlackShoes
   - CargoWinterBoots
 
 - type: loadoutGroup
@@ -1481,6 +1493,7 @@
   - ReporterJumpsuit
   - JournalistJumpsuit
   - ReporterDress
+  - ReporterMJ # inky
 
 - type: loadoutGroup
   id: ReporterHead
@@ -1516,9 +1529,49 @@
 #  minLimit: 0
 #  loadouts:
 
-# Other
 - type: loadoutGroup
-  id: SurvivalSyndicate
+  id: TramDriverJumpsuit
+  name: loadout-group-tramdriver-jumpsuit
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - TramDriverJumpsuit
+
+- type: loadoutGroup
+  id: TramDriverOuterClothing
+  name: loadout-group-tramdriver-outerclothing
+  minLimit: 0
+  loadouts:
+  - TramDriverSuit
+
+- type: loadoutGroup
+  id: TramDriverHat
+  name: loadout-group-tramdriver-hat
+  loadouts:
+  - TramDriverHat
+
+- type: loadoutGroup
+  id: TramDriverGloves
+  name: loadout-group-tramdriver-gloves
+  minLimit: 0
+  loadouts:
+  - TramDriverGlovesWhite
+  - TramDriverGlovesBlack
+
+# Other
+
+- type: loadoutGroup
+  id: SurvivalExtendedAntag # Larger survival box containing food/water, used by antags that spawn off-station (e.g ninjas, wizards)
+  name: loadout-group-survival-extended
+  minLimit: 2
+  hidden: true
+  loadouts:
+  - EmergencyNitrogenExtendedAntag
+  - EmergencyOxygenExtendedAntag
+  - LoadoutSpeciesVoxNitrogen
+
+- type: loadoutGroup
+  id: SurvivalSyndicate # Larger survival box containing food, used by syndicate operatives that spawn off-station (e.g nukies)
   name: loadout-group-survival-syndicate
   minLimit: 2
   hidden: true
@@ -1531,7 +1584,7 @@
   - EmergencySilicon
 
 - type: loadoutGroup
-  id: SurvivalMilitaryDouble
+  id: SurvivalMilitaryDouble # Survival box mostly used by ERT/deathsquad
   name: loadout-group-survival-military
   minLimit: 2
   hidden: true

@@ -24,7 +24,7 @@
     damage:
       types:
         Structural: 5000
-#        Blunt: 0.1 # inky edit - its damage per tick :tear:
+    #        Blunt: 0.1 # inky edit - its damage per tick :tear:
     ignoreWhitelist:
       components:
       - ContainmentField
@@ -85,7 +85,7 @@
     weightless: true # wtf lol?
   - type: WarpPoint
     follow: true
-    location: space leviathan
+    location: location-space-leviathan
   - type: HTN
     rootTask:
       task: DragonCarpCompound
@@ -100,9 +100,7 @@
     interactFailureSound:
       path: /Audio/Effects/bite.ogg
   - type: NightVision
-    color: "#808080"
-    activateSound: null
-    deactivateSound: null
+    lightingColor: "#808080"
   - type: AmbientSound
     enabled: true
     volume: 1
@@ -123,6 +121,16 @@
         damage: 18000 # inky edit (it breaks a lot of shit)
       behaviors:
       - !type:GibBehavior
+  - type: SpawnLootOnDeath
+    table: !type:AllSelector
+      children:
+      - id: FoodMeatDragon
+        rolls: 5, 8
+      # inky
+      - id: MaterialLeviathanScale1
+      - id: MaterialLeviathanScale1
+      # /inky
+    deleteOnDeath: true # inky
   - type: ContentEye
     maxZoom: 1.5,1.5
     targetZoom: 1.5,1.5
@@ -160,6 +168,12 @@
         Slash: 33 # inky edit
         Structural: 800 #lol
   - type: NoRotateOnMove
+  - type: PortalTransitEffects # its like an apple getting cored
+    effects:
+    - !type:HealthChange
+      damage:
+        types:
+          Slash: 1500
   # inky
   - type: LimitedInstances
     key: SpaceLeviathan
@@ -183,12 +197,6 @@
         - LowImpassable
         - MidImpassable
         - WallLayer
-  - type: SpawnLootOnDeath
-    table: !type:AllSelector
-      children:
-      - id: MaterialLeviathanScale1
-      - id: MaterialLeviathanScale1
-    deleteOnDeath: true
   - type: NoSlip
   - type: MovementAlwaysTouching
   - type: CanMoveInAir
@@ -207,7 +215,6 @@
     horizontalRotation: 0
   - type: DoAfter
   - type: Examiner
-#  - type: Eye
   - type: RequireProjectileTarget
     active: False
   - type: MobState

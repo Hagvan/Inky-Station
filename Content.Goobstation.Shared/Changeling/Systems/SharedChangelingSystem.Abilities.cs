@@ -47,7 +47,7 @@ public abstract partial class SharedChangelingSystem
         if (!TryComp(dartgun, out AmmoSelectorComponent? ammoSelector))
         {
             Log.Error($"Changeling dartgun {ToPrettyString(dartgun)} of {ToPrettyString(uid)} was missing AmmoSelectorComponent!");
-            PredictedDel(dartgun);
+            Del(dartgun);
             PlayMeatySound(uid, comp, predicted: true);
             return;
         }
@@ -69,10 +69,10 @@ public abstract partial class SharedChangelingSystem
 
         if (ammoSelector.Prototypes.Count == 0)
         {
-            Popup.PopupClient(Loc.GetString("changeling-dartgun-no-stings"), uid, uid);
+            Popup.PopupEntity(Loc.GetString("changeling-dartgun-no-stings"), uid, uid);
             comp.Equipment.Remove(DartGunPrototype);
             Dirty(uid, comp);
-            PredictedDel(dartgun.Value);
+            Del(dartgun.Value);
             return;
         }
 
@@ -95,7 +95,7 @@ public abstract partial class SharedChangelingSystem
     {
         if (!TryToggleArmor(uid, comp, [(ArmorHelmetPrototype, "head"), (ArmorPrototype, "outerClothing")]))
         {
-            Popup.PopupClient(Loc.GetString("changeling-equip-armor-fail"), uid, uid);
+            Popup.PopupEntity(Loc.GetString("changeling-equip-armor-fail"), uid, uid);
             return;
         }
 

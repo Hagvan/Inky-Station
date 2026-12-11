@@ -26,6 +26,7 @@ heretic-ritual-basic-codex-desc =
 
     Allows you to transmute a book, any pen, and flesh organ or body part to create a Codex Cicatrix.
     The Codex Cicatrix can be used for gaining more power from influences. It can also be used to enchant items, draw and remove transmutation runes, and as a spell focus in a pinch.
+    Use Codex Cicatrix on an item to convert it into eldritch card. Eldritch cards are easy to store (codex itself can hold 4) and can be reverted by burning the card.
 
 heretic-ritual-basic-reminiscence = Reminiscence
 heretic-ritual-basic-reminiscence-desc = Transmute a chair to instantly return one of your lost blades.
@@ -51,11 +52,12 @@ heretic-ritual-fail-reagent-blood = There is no blood present.
 heretic-ritual-fail-reagent-vomit = There is no vomit present.
 heretic-ritual-fail-temperature-hot = It is too hot here.
 heretic-ritual-fail-temperature-cold = It is not cold enough here.
-heretic-ritual-fail-sacrifice-ash = Not enough burning corpses.
-heretic-ritual-fail-sacrifice-blade = Not enough headless corpses..
-heretic-ritual-fail-sacrifice-rust = Not enough rotting or silicon corpses.
-heretic-ritual-fail-sacrifice-cosmos = Not enough star marked corpses.
-heretic-ritual-fail-sacrifice-lock = Some of them still have heart in their chest.
+heretic-ritual-fail-sacrifice-ash = Not enough burning sapient corpses.
+heretic-ritual-fail-sacrifice-blade = Not enough headless sapient corpses.
+heretic-ritual-fail-sacrifice-rust = Not enough rotting or silicon sapient corpses.
+heretic-ritual-fail-sacrifice-cosmos = Not enough star marked sapient corpses.
+heretic-ritual-fail-sacrifice-lock = Not enough heartless sapient corpses.
+heretic-ritual-fail-sacrifice-soul = Not enough sapient corpses.
 heretic-ritual-fail-limit = You have reached a limit of items that this ritual provides.
 heretic-ritual-fail-no-lost-blades = No lost blades can be found.
 heretic-ritual-fail-already-ascended = You are already ascended.

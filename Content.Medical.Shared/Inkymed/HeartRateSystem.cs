@@ -1,13 +1,14 @@
+using Content.Inky.Common.Medical;
 using Content.Medical.Shared.Body;
 using Content.Shared.Alert;
+using Content.Shared.Bed.Components;
 using Content.Shared.Body;
-using Content.Shared.Damage;
-using Content.Shared.Damage.Prototypes;
-using Content.Shared.Damage.Systems;
-using Content.Shared.FixedPoint;
+using Content.Shared.Body.Components;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Rejuvenate;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Medical.Shared.Inkymed;
@@ -16,18 +17,14 @@ public sealed partial class HeartRateSystem : EntitySystem // todo godmode bypas
 {
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private BodySystem _body = default!;
+    [Dependency] private IRobustRandom _gambling = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
+    [Dependency] private EntityQuery<BloodstreamComponent> _blood = default!;
 
+    private static readonly float HeartStop = 0f;
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
     private TimeSpan _nextUpdate;
-
-    private static readonly DamageSpecifier FlatlineDamage = new()
-    {
-        DamageDict = new Dictionary<ProtoId<DamageTypePrototype>, FixedPoint2>
-        {
-            { "Bloodloss", 8 } // goida hardcode gg
-        }
-    };
 
     public override void Initialize()
     {
@@ -36,16 +33,17 @@ public sealed partial class HeartRateSystem : EntitySystem // todo godmode bypas
 
         SubscribeLocalEvent<HeartComponent, ComponentInit>(OnComponentInit);
         SubscribeLocalEvent<HeartComponent, RejuvenateEvent>(OnRejuvenate);
+        SubscribeLocalEvent<BodyComponent, FindWorkingHeartEvent>(OnFindHeart);
     }
 
     private void OnComponentInit(EntityUid uid, HeartComponent heart, ComponentInit args)
     {
-        SetRate(uid, heart, heart.NormalHeartRate, true);
+        SetRate(uid, heart, heart.NormalRate, true);
     }
 
     private void OnRejuvenate(EntityUid uid, HeartComponent heart, RejuvenateEvent args)
     {
-        SetRate(uid, heart, heart.NormalHeartRate, true);
+        SetRate(uid, heart, heart.NormalRate, true);
     }
 
     public override void Update(float frameTime)
@@ -66,23 +64,64 @@ public sealed partial class HeartRateSystem : EntitySystem // todo godmode bypas
 
     private void UpdateHeart(EntityUid uid, HeartComponent heart, OrganComponent organ)
     {
-        if (organ.Body is not { } body // the heart is outside a body
-            || !TryComp<MobStateComponent>(body, out var mobState) // or the body is not a mob
-            || mobState.CurrentState == MobState.Dead) // or the body is dead
+        var maybeBody = organ.Body;
+        var beyondCritical = Math.Max(0, heart.CurrentRate / heart.CriticalRate - 1);
+        if (maybeBody is null // the heart is outside a body
+            || !TryComp<MobStateComponent>(maybeBody, out var mobState) // or the body is not a mob
+            || mobState.CurrentState == MobState.Dead // or the body is dead
+            || beyondCritical > 0)
         {
-            UpdateRate(uid, heart, -heart.StabilisationRate, false);
-            return;
+            var chance = heart.CriticalStopChance * (1 + beyondCritical);
+            if (_gambling.Prob(chance))
+                SetRate(uid, heart, HeartStop, false);
         }
+
+        if (maybeBody is { } body)
+            DoBloodVolume(uid, heart, body);
 
         // fibrillating drifts AWAY from the normal heart rate (towards min/max)
         // being stable drifts TOWARDS the normal heart rate
-        var sign = (heart.CurrentHeartRate < heart.NormalHeartRate) ^ (GetState(heart) == HeartState.Fibrillating) ? 1 : -1;
-        var delta = sign * heart.StabilisationRate;
-        UpdateRate(uid, heart, delta, false);
+        var cur = heart.CurrentRate;
+        var (min, max) = heart.FibrillationCaps;
+        var delta = heart.RateUpdateModifier * (float) Math.Cbrt(
+            (cur - heart.NormalRate) * (cur - min) * (cur - max)
+        );
 
-        // apparently if your heart is dead you take damage
-        if (GetState(heart) == HeartState.Stopped)
-            _damageable.TryChangeDamage(body, FlatlineDamage, ignoreResistances: true);
+        UpdateRate(uid, heart, delta, false);
+    }
+
+    // goida idk
+    private void OnFindHeart(Entity<BodyComponent> ent, ref FindWorkingHeartEvent args)
+    {
+        if (HasComp<StasisBedBuckledComponent>(ent))
+        {
+            args.DoEffects = false;
+            return;
+        }
+
+        var hearts = _body.GetOrgans<HeartComponent>(ent.AsType());
+        foreach (var heart in hearts)
+            if (GetState(heart.Comp) != HeartState.Stopped)
+            {
+                args.Found = true;
+                return;
+            }
+    }
+
+    private void DoBloodVolume(EntityUid uid, HeartComponent heart, EntityUid body)
+    {
+        if (!_blood.TryComp(body, out var blood)
+            || !_solutionContainer.ResolveSolution(body, blood.BloodSolutionName, ref blood.BloodSolution, out var solution)
+            || blood.BloodReferenceSolution.Volume <= 0
+            || heart.CurrentRate <= HeartStop)
+            return;
+
+        // if the bloodstream has more blood that its max it shouldnt slow down the heart todo inkymed hypervolemia?
+        var bloodPart = Math.Min(1f, (solution.Volume / blood.BloodReferenceSolution.Volume).Float());
+
+        var newRate = heart.NormalRate * (2 - bloodPart); // i.e. 30% of bs volume = +70% to the bpm
+        if (newRate > heart.CurrentRate)
+            SetRate(uid, heart, newRate, false);
     }
 
     #region api
@@ -93,15 +132,11 @@ public sealed partial class HeartRateSystem : EntitySystem // todo godmode bypas
         bool canRestart)
     {
         var oldState = GetState(heart);
-        if (GetState(heart) == HeartState.Stopped && !canRestart)
+        if (oldState == HeartState.Stopped && !canRestart)
             return;
 
-        // being at min/max or beyond just stops the heart
-        if (rate <= heart.MinHeartRate
-            || rate >= heart.MaxHeartRate)
-            heart.CurrentHeartRate = heart.MinHeartRate;
-        else
-            heart.CurrentHeartRate = rate;
+        // being at min or beyond just stops the heart
+        heart.CurrentRate = Math.Max(rate, HeartStop);
 
         var newState = GetState(heart);
         Dirty(uid, heart);
@@ -135,18 +170,29 @@ public sealed partial class HeartRateSystem : EntitySystem // todo godmode bypas
     public void UpdateRate(EntityUid uid,
         HeartComponent heart,
         float delta,
-        bool canRestart)
+        bool canRestart,
+        float? lowCap = null,
+        float? highCap = null)
     {
-        SetRate(uid, heart, heart.CurrentHeartRate + delta, canRestart);
+        var newRate = heart.CurrentRate + delta;
+
+        if (lowCap is { } someLowCap && newRate < someLowCap)
+            newRate = someLowCap;
+
+        if (highCap is { } someHighCap && newRate > someHighCap)
+            newRate = someHighCap;
+
+        SetRate(uid, heart, newRate, canRestart);
     }
 
     // fuck invariants lmao
     public HeartState GetState(HeartComponent heart)
     {
-        if (heart.CurrentHeartRate <= heart.MinHeartRate)
+        if (heart.CurrentRate <= HeartStop)
             return HeartState.Stopped;
 
-        if (Math.Abs(heart.NormalHeartRate - heart.CurrentHeartRate) >= heart.FibrillationCap)
+        var (min, max) = heart.FibrillationCaps;
+        if (heart.CurrentRate > max || heart.CurrentRate < min)
             return HeartState.Fibrillating;
 
         return HeartState.Stable;

@@ -24,7 +24,6 @@ public sealed partial class StoreSystem : SharedStoreSystem
         InitializeUi();
         InitializeCommand();
         InitializeRefund();
-        InitializeTrauma(); // Trauma
     }
 
     private void OnMapInit(EntityUid uid, StoreComponent component, MapInitEvent args)
@@ -49,7 +48,7 @@ public sealed partial class StoreSystem : SharedStoreSystem
         RaiseLocalEvent(uid, ref ev, true);
     }
 
-    private void OnShutdown(EntityUid uid, StoreComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, StoreComponent component, ref ComponentShutdown args)
     {
         var ev = new StoreRemovedEvent();
         RaiseLocalEvent(uid, ref ev, true);

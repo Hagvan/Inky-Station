@@ -43,6 +43,7 @@
   id: MobGingerbread
   name: Urist McCookie
   components:
+  - type: BreathingImmunity # inky
   - type: Butcherable
     spawned:
     - id: FoodBakedCookie
@@ -79,7 +80,7 @@
     proto: gingerbread
 
 - type: entity
-  parent: OrganBaseSugary # Shitmed - Sugary!
+  parent: OrganBaseOrganic
   id: OrganGingerbread
   abstract: true
   suffix: gingerbread

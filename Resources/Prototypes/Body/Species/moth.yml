@@ -3,6 +3,11 @@
   id: Moth
   onlyGroupWhitelisted: true
   limits:
+    # <Trauma>
+    enum.HumanoidVisualLayers.WingsBehind:
+      limit: 0
+      required: false
+    # </Trauma>
     enum.HumanoidVisualLayers.Hair:
       limit: 0
       required: false
@@ -47,11 +52,6 @@
     enum.HumanoidVisualLayers.RFoot:
       limit: 1
       required: false
-  # <Trauma>
-  appearances:
-    enum.HumanoidVisualLayers.Wings:
-      matchSkin: true
-  # </Trauma>
 
 - type: entity
   parent: BaseSpeciesAppearance
@@ -182,10 +182,7 @@
   #      sprite: _Shitmed/Mobs/Effects/burn_damage.rsi
   - type: MothAccent
   - type: Vocal
-    sounds:
-      Male: UnisexMoth
-      Female: UnisexMoth
-      Unsexed: UnisexMoth
+    emoteSounds: UnisexMoth
   - type: BodyEmotes
     soundsId: MothBodyEmotes
   #- type: MovementSpeedModifier # Trauma - moved to wings
@@ -195,12 +192,9 @@
   - type: Flammable
     damage:
       types:
-        Heat: 2.5 # moths burn more easily
-  - type: Temperature
-    currentTemperature: 310.15
-    specificHeat: 46
+        Heat: 0.75 # Trauma, was 2.5 - 0.3x multiplier to compensate for limb damage
   - type: TemperatureDamage # Moths hate the heat and thrive in the cold.
-    heatDamageThreshold: 320
+    heatDamageThreshold: 314.15
     coldDamageThreshold: 230
     coldDamage:
       types:
@@ -226,13 +220,13 @@
         - MobMask
         layer:
         - MobLayer
-  - type: DashAction # dark souls
-    actionProto: ActionDashMoth
+#  - type: DashAction # dark souls // tackling added to moths gg
+#    actionProto: ActionDashMoth
   # /inky
 
 
 - type: entity
-  parent: OrganBaseFleshy # Shitmed - Fleshy
+  parent: OrganBaseOrganic
   id: OrganMoth
   abstract: true
   suffix: Moth
@@ -344,6 +338,13 @@
 - type: entity
   parent: [ OrganBaseHeart, OrganMothInternal, OrganAnimalMetabolizer ]
   id: OrganMothHeart
+  # inkymed
+  components:
+  - type: Heart
+    normalRate: 65
+    criticalRate: 265
+    fibrillationCaps: 35,165
+  # inkymed
 
 - type: entity
   parent: [ OrganBaseStomach, OrganMothInternal, OrganMothMetabolizer ]

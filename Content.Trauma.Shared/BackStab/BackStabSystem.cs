@@ -8,13 +8,12 @@ using Content.Shared.Standing;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
-using Robust.Shared.Maths;
+using System.Linq;
 
 namespace Content.Trauma.Shared.BackStab;
 
 public sealed partial class BackStabSystem : EntitySystem
 {
-    [Dependency] private IPrototypeManager _prototypeManager = default!;
     [Dependency] private INetManager _net = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -26,20 +25,13 @@ public sealed partial class BackStabSystem : EntitySystem
 
     public static ProtoId<DamageTypePrototype> Slash = "Slash";
 
-    public override void Initialize()
-    {
-        base.Initialize();
-
-        SubscribeLocalEvent<BackStabComponent, MeleeHitEvent>(HandleHit);
-    }
-
-    private void HandleHit(Entity<BackStabComponent> ent, ref MeleeHitEvent args)
+    [SubscribeLocalEvent]
+    private void OnMeleeHit(Entity<BackStabComponent> ent, ref MeleeHitEvent args)
     {
         if (ent.Comp.DamageMultiplier < 1f || !args.IsHit || args.HitEntities.Count != 1)
             return;
 
-        var target = args.HitEntities[0];
-
+        var target = args.HitEntities.First();
         if (!TryBackstab(target, args.User, ent.Comp.Tolerance))
             return;
 
@@ -47,7 +39,7 @@ public sealed partial class BackStabSystem : EntitySystem
 
         var damage = total * ent.Comp.DamageMultiplier;
 
-        args.BonusDamage += new DamageSpecifier(_prototypeManager.Index(Slash), damage - total);
+        args.BonusDamage += new DamageSpecifier(ProtoMan.Index(Slash), damage - total);
     }
 
     public bool TryBackstab(EntityUid target,

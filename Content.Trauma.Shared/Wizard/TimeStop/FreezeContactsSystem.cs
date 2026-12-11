@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
-using Content.Trauma.Shared.Wizard.FadingTimedDespawn;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
 using Content.Shared.Emoting;
+using Content.Shared.Guardian.Components;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Item;
 using Content.Shared.Movement.Events;
@@ -12,13 +12,13 @@ using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Speech;
 using Content.Shared.Tag;
 using Content.Shared.Throwing;
+using Content.Trauma.Shared.Wizard.FadingTimedDespawn;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Dynamics;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Spawners;
-using Content.Trauma.Common.Wizard.Guardian;
 
 namespace Content.Trauma.Shared.Wizard.TimeStop;
 
@@ -29,6 +29,7 @@ public sealed partial class FreezeContactsSystem : EntitySystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private TagSystem _tag = default!;
+    [Dependency] private EntityQuery<FreezeContactsComponent> _query = default!;
 
     private static readonly ProtoId<TagPrototype> FrozenIgnoreMindActionTag = "FrozenIgnoreMindAction";
 
@@ -38,25 +39,16 @@ public sealed partial class FreezeContactsSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<FreezeContactsComponent, StartCollideEvent>(OnEntityEnter);
-        SubscribeLocalEvent<FreezeContactsComponent, EndCollideEvent>(OnEntityExit);
-
         SubscribeLocalEvent<FrozenComponent, UseAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<FrozenComponent, PickupAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<FrozenComponent, ThrowAttemptEvent>(OnAttempt);
-        SubscribeLocalEvent<FrozenComponent, InteractionAttemptEvent>(OnInteractAttempt);
-        SubscribeLocalEvent<FrozenComponent, ComponentStartup>(MoveUpdate);
-        SubscribeLocalEvent<FrozenComponent, ComponentShutdown>(MoveUpdate);
-        SubscribeLocalEvent<FrozenComponent, ComponentInit>(OnInit);
-        SubscribeLocalEvent<FrozenComponent, ComponentRemove>(OnRemove);
-        SubscribeLocalEvent<FrozenComponent, UpdateCanMoveEvent>(OnUpdateCanMove);
-        SubscribeLocalEvent<FrozenComponent, PullAttemptEvent>(OnPullAttempt);
         SubscribeLocalEvent<FrozenComponent, AttackAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<FrozenComponent, ChangeDirectionAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<FrozenComponent, EmoteAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<FrozenComponent, SpeakAttemptEvent>(OnAttempt);
     }
 
+    [SubscribeLocalEvent]
     private void OnRemove(Entity<FrozenComponent> ent, ref ComponentRemove args)
     {
         var (uid, comp) = ent;
@@ -80,7 +72,10 @@ public sealed partial class FreezeContactsSystem : EntitySystem
             despawn.Lifetime -= comp.FreezeTime;
 
         if (TryComp(uid, out FadingTimedDespawnComponent? fading) && !fading.FadeOutStarted)
-            fading.Lifetime -= comp.FreezeTime;
+        {
+            fading.Timer += TimeSpan.FromSeconds(comp.FreezeTime);
+            Dirty(uid, fading);
+        }
 
         if (!TryComp(uid, out ThrownItemComponent? thrownItem) || thrownItem.LandTime == null)
             return;
@@ -89,6 +84,7 @@ public sealed partial class FreezeContactsSystem : EntitySystem
         Dirty(uid, thrownItem);
     }
 
+    [SubscribeLocalEvent]
     private void OnInit(Entity<FrozenComponent> ent, ref ComponentInit args)
     {
         var (uid, comp) = ent;
@@ -108,11 +104,19 @@ public sealed partial class FreezeContactsSystem : EntitySystem
         RemComp<CollisionWakeComponent>(uid);
     }
 
-    private void MoveUpdate(EntityUid uid, FrozenComponent component, EntityEventArgs args)
+    [SubscribeLocalEvent]
+    private void OnStartup(Entity<FrozenComponent> ent, ref ComponentStartup args)
     {
-        _blocker.UpdateCanMove(uid);
+        _blocker.UpdateCanMove(ent);
     }
 
+    [SubscribeLocalEvent]
+    private void OnShutdown(Entity<FrozenComponent> ent, ref ComponentShutdown args)
+    {
+        _blocker.UpdateCanMove(ent);
+    }
+
+    [SubscribeLocalEvent]
     private void OnInteractAttempt(Entity<FrozenComponent> ent, ref InteractionAttemptEvent args)
     {
         args.Cancelled = true;
@@ -123,15 +127,16 @@ public sealed partial class FreezeContactsSystem : EntitySystem
         args.Cancel();
     }
 
-    private void OnPullAttempt(EntityUid uid, FrozenComponent component, PullAttemptEvent args)
+    [SubscribeLocalEvent]
+    private void OnPullAttempt(Entity<FrozenComponent> ent, ref PullAttemptEvent args)
     {
-        if (args.PullerUid == uid)
-            args.Cancelled = true;
+        args.Cancelled |= args.PullerUid == ent.Owner;
     }
 
-    private void OnUpdateCanMove(EntityUid uid, FrozenComponent component, UpdateCanMoveEvent args)
+    [SubscribeLocalEvent]
+    private void OnUpdateCanMove(Entity<FrozenComponent> ent, ref UpdateCanMoveEvent args)
     {
-        if (component.LifeStage > ComponentLifeStage.Running)
+        if (ent.Comp.LifeStage > ComponentLifeStage.Running)
             return;
 
         args.Cancel();
@@ -157,14 +162,16 @@ public sealed partial class FreezeContactsSystem : EntitySystem
             _physics.SetAngularVelocity(ent, 0f, false, fix, physics);
             _physics.SetLinearVelocity(ent, Vector2.Zero, true, false, fix, physics);
 
+            // TODO: holy shitcode
             frozen.FreezeTime -= frameTime;
         }
     }
 
-    private void OnEntityExit(EntityUid uid, FreezeContactsComponent component, ref EndCollideEvent args)
+    [SubscribeLocalEvent]
+    private void OnEndCollide(Entity<FreezeContactsComponent> ent, ref EndCollideEvent args)
     {
         if (_net.IsClient)
-            return;
+            return; // TODO: Investigate if this is actually needed
 
         if (!ShouldCollideWith(args.OtherFixture, args.OtherFixtureId))
             return;
@@ -174,14 +181,15 @@ public sealed partial class FreezeContactsSystem : EntitySystem
         if (!TryComp<PhysicsComponent>(otherUid, out var body))
             return;
 
-        var query = GetEntityQuery<FreezeContactsComponent>();
-        if (_physics.GetContactingEntities(otherUid, body).Where(ent => ent != uid).Any(ent => query.HasComponent(ent)))
+        var (uid, comp) = ent;
+        if (_physics.GetContactingEntities(otherUid, body).Where(ent => ent != uid).Any(ent => _query.HasComponent(ent)))
             return;
 
         RemCompDeferred<FrozenComponent>(otherUid);
     }
 
-    private void OnEntityEnter(EntityUid uid, FreezeContactsComponent component, ref StartCollideEvent args)
+    [SubscribeLocalEvent]
+    private void OnStartCollide(EntityUid uid, FreezeContactsComponent component, ref StartCollideEvent args)
     {
         if (!ShouldCollideWith(args.OtherFixture, args.OtherFixtureId))
             return;
@@ -214,13 +222,16 @@ public sealed partial class FreezeContactsSystem : EntitySystem
                 otherDespawn.Lifetime += difference;
 
             if (TryComp(otherUid, out fading) && !fading.FadeOutStarted)
-                fading.Lifetime += difference;
+            {
+                fading.Lifetime -= TimeSpan.FromSeconds(difference);
+                Dirty(otherUid, fading);
+            }
 
             frozen.FreezeTime = despawn.Lifetime;
             return;
         }
 
-        if (IsImmune(otherUid) || TryComp(otherUid, out GuardianSharedComponent? guardian) && IsImmune(guardian.Host))
+        if (IsImmune(otherUid) || TryComp<GuardianComponent>(otherUid, out var guardian) && guardian.Host is { } host && IsImmune(host))
             return;
 
         EnsureComp<FrozenComponent>(otherUid).FreezeTime = despawn.Lifetime;
@@ -229,7 +240,10 @@ public sealed partial class FreezeContactsSystem : EntitySystem
             otherDespawn.Lifetime += despawn.Lifetime;
 
         if (TryComp(otherUid, out fading) && !fading.FadeOutStarted)
-            fading.Lifetime += despawn.Lifetime;
+        {
+            fading.Lifetime -= TimeSpan.FromSeconds(despawn.Lifetime);
+            Dirty(otherUid, fading);
+        }
 
         if (!TryComp(otherUid, out thrownItem) || thrownItem.LandTime == null)
             return;

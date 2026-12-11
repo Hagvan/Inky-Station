@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Medical.Common.Body;
+using Content.Medical.Common.Targeting;
 using Content.Medical.Common.Traumas;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Body;
+using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.IdentityManagement;
@@ -41,9 +44,15 @@ public abstract partial class SharedCPRSystem : EntitySystem
     [Dependency] private EntityQuery<CPRTrainingComponent> _trainingQuery = default!;
     [Dependency] private EntityQuery<DamageableComponent> _damageQuery = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobQuery = default!;
-    [Dependency] private EntityQuery<InternalOrganComponent> _organQuery = default!;
+    [Dependency] private EntityQuery<InternalChildOrganComponent> _organQuery = default!;
     [Dependency] private EntityQuery<RottingComponent> _rottingQuery = default!;
     [Dependency] private EntityQuery<UnrevivableComponent> _unrevivableQuery = default!;
+
+    // inkymed
+    [Dependency] private DamageableSystem _damageable = default!;
+    private static readonly ProtoId<DamageTypePrototype> Asphyxiation = "Asphyxiation";
+    private const int AsphyxiationDamage = -3;
+    // /inkymed
 
     /// <summary>
     /// Modifier for inhale volume on mobs that have CPR being done on them.
@@ -91,7 +100,7 @@ public abstract partial class SharedCPRSystem : EntitySystem
             return;
 
         var userIdentity = Identity.Entity(ent, EntityManager);
-        _popup.PopupClient(Loc.GetString("cpr-start-second-person", ("target", identity)), target, ent);
+        _popup.PopupEntity(Loc.GetString("cpr-start-second-person", ("target", identity)), target, ent);
         _popup.PopupEntity(Loc.GetString("cpr-start-second-person-patient", ("user", userIdentity)), target, target);
 
         var doAfterArgs = new DoAfterArgs(
@@ -124,7 +133,7 @@ public abstract partial class SharedCPRSystem : EntitySystem
     {
         if (_activeQuery.HasComp(target))
         {
-            _popup.PopupClient(Loc.GetString("cpr-already-performing", ("entity", identity)), ent, ent, PopupType.Medium);
+            _popup.PopupEntity(Loc.GetString("cpr-already-performing", ("entity", identity)), ent, ent, PopupType.Medium);
             return false;
         }
 
@@ -135,19 +144,19 @@ public abstract partial class SharedCPRSystem : EntitySystem
     {
         if (_rottingQuery.HasComp(target))
         {
-            _popup.PopupClient(Loc.GetString("cpr-target-rotting", ("entity", identity)), ent, ent, PopupType.LargeCaution);
+            _popup.PopupEntity(Loc.GetString("cpr-target-rotting", ("entity", identity)), ent, ent, PopupType.LargeCaution);
             return false;
         }
 
         if (GetLungs(target) == null || GetLungs(ent) == null)
         {
-            _popup.PopupClient(Loc.GetString("cpr-target-cantbreathe", ("entity", identity)), ent, ent, PopupType.MediumCaution);
+            _popup.PopupEntity(Loc.GetString("cpr-target-cantbreathe", ("entity", identity)), ent, ent, PopupType.MediumCaution);
             return false;
         }
 
         if (_inventory.TryGetSlotEntity(target, "outerClothing", out var outer))
         {
-            _popup.PopupClient(Loc.GetString("cpr-must-remove", ("clothing", outer)), ent, ent, PopupType.Medium);
+            _popup.PopupEntity(Loc.GetString("cpr-must-remove", ("clothing", outer)), ent, ent, PopupType.Medium);
             return false;
         }
 
@@ -182,7 +191,7 @@ public abstract partial class SharedCPRSystem : EntitySystem
 
         if (!HasHealthyLungs(ent))
         {
-            _popup.PopupClient(Loc.GetString("cpr-failed-lungs-damaged", ("target", identity)), user, user, PopupType.LargeCaution);
+            _popup.PopupEntity(Loc.GetString("cpr-failed-lungs-damaged", ("target", identity)), user, user, PopupType.LargeCaution);
             RemCompDeferred(ent, ent.Comp);
             return;
         }
@@ -193,6 +202,15 @@ public abstract partial class SharedCPRSystem : EntitySystem
 
         if (rand.Prob(training.InhaleChance) && HasHealthyLungs(ent))
             TryInhale(ent); // technically should be transferring with the performer's lungs but whatever
+
+        // inkymed
+        _damageable.ChangeDamage(
+            ent.Owner,
+            new DamageSpecifier(ProtoMan.Index(Asphyxiation), AsphyxiationDamage),
+            targetPart: TargetBodyPart.Vital,
+            interruptsDoAfters: false,
+            ignoreResistances: true);
+        // /inkymed
 
         var isAlive = mob.CurrentState == MobState.Alive;
         args.Repeat = !isAlive;
@@ -211,13 +229,14 @@ public abstract partial class SharedCPRSystem : EntitySystem
             _organQuery.TryComp(lungs, out var organ) &&
             organ.OrganSeverity == OrganSeverity.Normal;
 
+    // inky edit - cant revive
     private bool CanRevive(EntityUid uid)
         // no cpr major reviving ling husks
-        => !_unrevivableQuery.HasComp(uid) &&
+        => false; /* !_unrevivableQuery.HasComp(uid) &&
             // has to be below death threshold
             _threshold.TryGetThresholdForState(uid, MobState.Dead, out var threshold) &&
             _damageQuery.TryComp(uid, out var damage) &&
-            _threshold.CheckVitalDamage((uid, damage)) < threshold;
+            _threshold.CheckVitalDamage((uid, damage)) < threshold; */
 
     private EntityUid? GetLungs(EntityUid mob)
         => _body.GetOrgan(mob, LungsCategory);

@@ -4,7 +4,6 @@ using Content.Goobstation.Shared.Wraith.Components;
 using Content.Goobstation.Shared.Wraith.Revenant;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Database;
-using Content.Shared.Destructible;
 using Content.Shared.Magic.Components;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
@@ -25,35 +24,23 @@ public sealed partial class WraithPossessedSystem : EntitySystem
     [Dependency] private ISharedPlayerManager _player = default!;
     [Dependency] private WraithRevenantSystem _wraithRevenant = default!;
     [Dependency] private ISharedAdminLogManager _admin = default!;
-    /// <inheritdoc/>
-    public override void Initialize()
-    {
-        base.Initialize();
-
-        SubscribeLocalEvent<WraithPossessedComponent, MapInitEvent>(OnMapInit);
-
-        SubscribeLocalEvent<WraithPossessedComponent, DestructionAttemptEvent>(OnDestructionAttempt);
-        SubscribeLocalEvent<WraithPossessedComponent, MobStateChangedEvent>(OnMobStateChanged);
-    }
 
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
 
-        var eqe = EntityQueryEnumerator<WraithPossessedComponent>();
-        while (eqe.MoveNext(out var uid, out var comp))
+        var now = _timing.CurTime;
+        var query = EntityQueryEnumerator<WraithPossessedComponent>();
+        foreach (var ent in query)
         {
-            if (comp.CancelEarly)
-                ReturnBack((uid, comp));
-
-            if (_timing.CurTime < comp.NextUpdate)
+            if (now < ent.Comp.NextUpdate)
                 continue;
 
-            if (HasComp<AnimateableComponent>(uid))
-                ReturnBack((uid, comp));
+            ReturnBack(ent);
         }
     }
 
+    [SubscribeLocalEvent]
     private void OnMapInit(Entity<WraithPossessedComponent> ent, ref MapInitEvent args)
     {
         if (!_mind.TryGetMind(ent.Owner, out var mindId, out _))
@@ -63,37 +50,18 @@ public sealed partial class WraithPossessedSystem : EntitySystem
         Dirty(ent);
     }
 
-    private void OnDestructionAttempt(Entity<WraithPossessedComponent> ent, ref DestructionAttemptEvent args)
+    [SubscribeLocalEvent]
+    private void OnComponentShutdown(Entity<WraithPossessedComponent> ent, ref ComponentShutdown args)
     {
-        // early return on destruction
-        if (ent.Comp.PossessorMind == null
-            || ent.Comp.Possessor == null)
-            return;
-
-        ent.Comp.CancelEarly = true;
-        Dirty(ent);
-
-        _mind.TransferTo(ent.Comp.PossessorMind.Value, ent.Comp.Possessor);
-
-        var ev = new PossessionEndedEvent();
-        RaiseLocalEvent(ent.Comp.Possessor.Value, ref ev);
+        ReturnBack(ent);
     }
 
+    [SubscribeLocalEvent]
     private void OnMobStateChanged(Entity<WraithPossessedComponent> ent, ref MobStateChangedEvent args)
     {
         // early return on death/crit
-        if (args.NewMobState == MobState.Alive
-            || ent.Comp.PossessorMind == null
-            || ent.Comp.Possessor == null)
-            return;
-
-        ent.Comp.CancelEarly = true;
-        Dirty(ent);
-
-        _mind.TransferTo(ent.Comp.PossessorMind.Value, ent.Comp.Possessor);
-
-        var ev = new PossessionEndedEvent();
-        RaiseLocalEvent(ent.Comp.Possessor.Value, ref ev);
+        if (args.NewMobState != MobState.Alive)
+            ReturnBack(ent);
     }
 
     #region Helpers
@@ -126,7 +94,7 @@ public sealed partial class WraithPossessedSystem : EntitySystem
 
             _wraithRevenant.SetPassiveDamageValues((ent.Owner, rev), ent.Comp.RevenantDamageOvertime, alive);
 
-            _admin.Add(LogType.Mind, LogImpact.High, $"{ToPrettyString(possessor)} made a revenant (possessed) out of ${ToPrettyString(ent.Owner)}");
+            _admin.Add(LogType.Mind, LogImpact.High, $"{possessor:user} made a revenant (possessed) out of {ent.Owner:target}");
             return;
         }
 
@@ -138,11 +106,11 @@ public sealed partial class WraithPossessedSystem : EntitySystem
             ent.Comp.NextUpdate = _timing.CurTime + ent.Comp.PossessionDuration;
             Dirty(ent);
 
-            _admin.Add(LogType.Mind, LogImpact.Medium, $"{ToPrettyString(possessor)} possessed the object ${ToPrettyString(ent.Owner)}");
+            _admin.Add(LogType.Mind, LogImpact.Medium, $"{possessor:user} possessed the object {ent.Owner:target}");
         }
     }
 
-    //TO DO: Revenant should get some sort of aura, cosmetic only. Leave for part 2.
+    // TODO: Revenant should get some sort of aura, cosmetic only. Leave for part 2. (lol never happening)
     public void SetPossessorAndMind(
         Entity<WraithPossessedComponent> ent,
         EntityUid possessor,
@@ -161,22 +129,28 @@ public sealed partial class WraithPossessedSystem : EntitySystem
 
     private void ReturnBack(Entity<WraithPossessedComponent> ent)
     {
-        if (ent.Comp.Possessor == null || ent.Comp.PossessorMind == null)
+        if (ent.Comp.LifeStage < ComponentLifeStage.Stopping)
+            RemCompDeferred(ent, ent.Comp);
+
+        if (ent.Comp.Possessor is not { } user || ent.Comp.PossessorMind is not { } mind)
             return;
 
-        _mind.TransferTo(ent.Comp.PossessorMind.Value, ent.Comp.Possessor);
+        ent.Comp.Possessor = null;
+        ent.Comp.PossessorMind = null;
 
-        var ev = new PossessionEndedEvent();
-        RaiseLocalEvent(ent.Comp.Possessor.Value, ref ev);
-
-        if (ent.Comp.OriginalMind.HasValue
-            && TryComp<MindComponent>(ent.Comp.OriginalMind.Value, out var mindComp)
-            && _player.TryGetSessionById(mindComp.UserId, out _))
+        if (TerminatingOrDeleted(user))
         {
-            _mind.TransferTo(ent.Comp.OriginalMind.Value, ent.Owner);
+            Log.Error($"Tried to return to deleted user of mind {ToPrettyString(mind)} from {ToPrettyString(ent)} to a deleted body!");
+            return;
         }
 
-        RemCompDeferred<WraithPossessedComponent>(ent.Owner);
+        _mind.TransferTo(mind, user);
+
+        var ev = new PossessionEndedEvent();
+        RaiseLocalEvent(user, ref ev);
+
+        if (ent.Comp.OriginalMind is { } originalMind)
+            _mind.TransferTo(originalMind, ent.Owner);
     }
     #endregion
 }

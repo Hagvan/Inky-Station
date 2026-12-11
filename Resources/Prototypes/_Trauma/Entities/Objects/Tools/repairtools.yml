@@ -1,7 +1,29 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: entity
+  abstract: true
   parent: MaterialBase
+  id: WhetstoneBase
+  components:
+  - type: Item
+    size: Small
+  - type: Appearance
+  - type: Material
+  - type: PhysicalComposition
+    materialComposition:
+      Whetstone: 100
+  - type: CustomDurabilityModifier
+    maxDurabilityStateModifiers:
+      Reinforced: 2, 1.15 # Either +2 damage or +15% damage, whichever is less
+  - type: Tool
+    qualities:
+    - Sharpening
+    speedModifier: 0.5
+    useSound:
+      path: /Audio/_Trauma/Tools/whetstone.ogg
+
+- type: entity
+  parent: WhetstoneBase
   id: Whetstone
   name: whetstone
   description: A whetstone, used to maintain bladed weapons.
@@ -10,7 +32,6 @@
   - type: Sprite
     sprite: _Trauma/Objects/Tools/whetstone.rsi
     state: icon
-  - type: Appearance
   - type: Stack
     stackType: Whetstone
     count: 5
@@ -18,19 +39,11 @@
     sprite: _Trauma/Objects/Tools/whetstone.rsi
     storedOffset: 0,-1
     storedRotation: 15
-    size: Small
     shape:
     - 0,0,1,0
   - type: Construction
     graph: Whetstone
     node: finish
-  - type: Material
-  - type: PhysicalComposition
-    materialComposition:
-      Whetstone: 100
-  - type: CustomDurabilityModifier
-    maxDurabilityStateModifiers:
-      Reinforced: 2, 1.15 # Either +2 damage or +15% damage, whichever is less
 
 - type: entity
   parent: Whetstone

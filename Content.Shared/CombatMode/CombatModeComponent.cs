@@ -3,7 +3,6 @@ using Content.Shared.Movement.Components;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Shared.CombatMode
 {
@@ -13,7 +12,7 @@ namespace Content.Shared.CombatMode
     ///     using *everything* as a weapon.
     /// </summary>
     [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
-    [Access(typeof(SharedCombatModeSystem))]
+    // [Access(typeof(SharedCombatModeSystem))] // inky edit - go fucking kill your self oh my fucking GOD
     public sealed partial class CombatModeComponent : Component
     {
         #region Disarm
@@ -33,8 +32,8 @@ namespace Content.Shared.CombatMode
 
         #endregion
 
-        [DataField("combatToggleAction", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-        public string CombatToggleAction = "ActionCombatModeToggle";
+        [DataField]
+        public EntProtoId CombatToggleAction = "ActionCombatModeToggle";
 
         [DataField, AutoNetworkedField]
         public EntityUid? CombatToggleActionEntity;

@@ -34,10 +34,10 @@ public sealed partial class QualityPrototype : IPrototype
     public float SelfDamage = 0.87f;
 
     [DataField]
-    public float Damage = 1.125f;
+    public float Damage = 1.05f;
 
     [DataField]
-    public float Projectile = 1.125f;
+    public float Projectile = 1.0f;
 
     [DataField]
     public float Durability = 1.12f;
@@ -58,5 +58,5 @@ public sealed partial class QualityPrototype : IPrototype
     public float MeleeDamage = 1.05f;
 
     [DataField]
-    public float Price = 1.5f;
+    public float Price = 1.05f; // it multiplies with every level
 }

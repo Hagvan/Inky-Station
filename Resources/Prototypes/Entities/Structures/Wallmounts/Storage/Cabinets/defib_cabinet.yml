@@ -17,6 +17,11 @@
       visible: true
     - state: closed
       map: ["enum.OpenableVisuals.Layer"]
+  # inkymed
+  - type: Charger
+    chargeRate: 1
+    slotId: ItemCabinet
+  # /inkymed
   - type: ItemSlots
     slots:
       ItemCabinet:
@@ -29,11 +34,6 @@
     node: done
   - type: Destructible
     thresholds:
-    - trigger: !type:DamageTrigger
-        damage: 80
-      behaviors:
-      - !type:DoActsBehavior
-        acts: [ "Destruction" ]
     - trigger: !type:DamageTrigger
         damage: 40
       behaviors:

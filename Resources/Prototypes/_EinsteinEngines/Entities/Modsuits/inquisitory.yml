@@ -14,7 +14,7 @@
   name: Inquisitory modsuit control unit
   description: The main controller for a Inquisitory modsuit.
   components:
-  - type: ToggleableClothing
+  - type: MultiToggleableClothing
     clothingPrototypes:
       head: ClothingModsuitHelmetInquisitory
       gloves: ClothingModsuitGauntletsInquisitory
@@ -49,7 +49,7 @@
     walkModifier: 0.95
     sprintModifier: 0.75
   - type: FireProtection
-    reduction: 0.9
+    reduction: 1
 
 - type: entity
   parent: [ BaseModsuitBootsERT, BaseModsuitPieceERTChaplain ]

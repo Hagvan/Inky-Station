@@ -38,18 +38,13 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
     [Dependency] private EntityQuery<MaterialStorageComponent> _materialQuery = default!;
 
     private StringBuilder _builder = new();
+    private CompName _costName;
 
     public override void Initialize()
     {
         base.Initialize();
 
-        SubscribeLocalEvent<GeneticsConsoleComponent, MapInitEvent>(OnMapInit);
-        SubscribeLocalEvent<GeneticsConsoleComponent, GetMaterialWhitelistEvent>(OnGetMaterialWhitelist);
-        SubscribeLocalEvent<GeneticsConsoleComponent, ExaminedEvent>(OnExamined);
-        SubscribeLocalEvent<GeneticsConsoleComponent, SequenceDoAfterEvent>(OnSequenceDoAfter);
-        SubscribeLocalEvent<GeneticsConsoleComponent, DoAfterAttemptEvent<SequenceDoAfterEvent>>(OnSequenceCheck);
-        SubscribeLocalEvent<GeneticsConsoleComponent, CombineDoAfterEvent>(OnCombineDoAfter);
-        SubscribeLocalEvent<GeneticsConsoleComponent, DoAfterAttemptEvent<CombineDoAfterEvent>>(OnCombineCheck);
+        _costName = Factory.CompName<MutationCostComponent>();
 
         Subs.BuiEvents<GeneticsConsoleComponent>(GeneticsConsoleUiKey.Key, subs =>
         {
@@ -68,6 +63,7 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
         InitializeScanner();
     }
 
+    [SubscribeLocalEvent]
     private void OnMapInit(Entity<GeneticsConsoleComponent> ent, ref MapInitEvent args)
     {
         // prevent reconstruct cheesing
@@ -80,11 +76,13 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
         _material.UpdateMaterialWhitelist(ent.Owner);
     }
 
+    [SubscribeLocalEvent]
     private void OnGetMaterialWhitelist(Entity<GeneticsConsoleComponent> ent, ref GetMaterialWhitelistEvent args)
     {
         args.Whitelist.Add(ent.Comp.Biomass);
     }
 
+    [SubscribeLocalEvent]
     private void OnExamined(Entity<GeneticsConsoleComponent> ent, ref ExaminedEvent args)
     {
         if (!_materialQuery.TryComp(ent, out var storage))
@@ -105,7 +103,7 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
         if (now < ent.Comp.NextScramble)
             return;
 
-        _adminLog.Add(LogType.Genetics, LogImpact.High, $"Scrambled genome of {ToPrettyString(mob)} by {ToPrettyString(args.Actor)} using console {ToPrettyString(ent)}");
+        _adminLog.Add(LogType.Genetics, LogImpact.High, $"Scrambled genome of {mob:target} by {args.Actor:user} using console {ent.Owner:console}");
 
         _damage.ChangeDamage(mob, ent.Comp.ScrambleDamage);
 
@@ -153,7 +151,7 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
             BreakOnDamage = true,
             AttemptFrequency = AttemptFrequency.EveryTick
         };
-        SetBusy(ent.Owner, _doAfter.TryStartDoAfter(doAfterArgs));
+        SetBusy(ent.Owner, doAfterArgs);
         Speak(ent, "sequencing");
     }
 
@@ -165,12 +163,13 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
             return;
 
         // incase some shitter runs in and erases all your progress on your monkey idk
-        _adminLog.Add(LogType.Genetics, LogImpact.Low, $"{ToPrettyString(mob)} sequence {args.Index} was reset by {ToPrettyString(args.Actor)} using console {ToPrettyString(ent)}");
+        _adminLog.Add(LogType.Genetics, LogImpact.Low, $"{mob:target} sequence {args.Index} was reset by {args.Actor:user} using console {ent.Owner:console}");
 
         sequence.Bases = sequence.OriginalBases;
         UpdateUI(ent.Owner);
     }
 
+    [SubscribeLocalEvent]
     private void OnSequenceDoAfter(Entity<GeneticsConsoleComponent> ent, ref SequenceDoAfterEvent args)
     {
         SetBusy(ent.Owner, false);
@@ -203,6 +202,7 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
             : "sequence-failed");
     }
 
+    [SubscribeLocalEvent]
     private void OnSequenceCheck(Entity<GeneticsConsoleComponent> ent, ref DoAfterAttemptEvent<SequenceDoAfterEvent> args)
     {
         var mob = GetEntity(args.Event.Mob);
@@ -228,7 +228,7 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
         ent.Comp.NextWrite = now + ent.Comp.WriteDelay;
         DirtyField(ent.AsNullable(), nameof(GeneticsConsoleComponent.NextWrite));
 
-        _adminLog.Add(LogType.Genetics, LogImpact.Low, $"{mutation} from {ToPrettyString(mob)} was written to {ToPrettyString(disk)} by {ToPrettyString(args.Actor)} using console {ToPrettyString(ent)}");
+        _adminLog.Add(LogType.Genetics, LogImpact.Low, $"{mutation} from {mob:target} was written to {disk.Owner:disk} by {args.Actor:user} using console {ent.Owner:console}");
         _audio.PlayPvs(ent.Comp.WriteSound, ent);
         _disk.SetMutation(disk, mutation);
     }
@@ -252,10 +252,11 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
             BreakOnDamage = true,
             AttemptFrequency = AttemptFrequency.EveryTick
         };
-        SetBusy(ent.Owner, _doAfter.TryStartDoAfter(doAfterArgs));
+        SetBusy(ent.Owner, doAfterArgs);
         Speak(ent, "combining");
     }
 
+    [SubscribeLocalEvent]
     private void OnCombineDoAfter(Entity<GeneticsConsoleComponent> ent, ref CombineDoAfterEvent args)
     {
         SetBusy(ent.Owner, false);
@@ -304,13 +305,14 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
 
         Speak(ent, "combined");
 
-        _adminLog.Add(LogType.Genetics, LogImpact.Medium, $"{result} combined from {mutation} and {diskMutation} by {ToPrettyString(args.User)} using console {ToPrettyString(ent)}");
+        _adminLog.Add(LogType.Genetics, LogImpact.Medium, $"{result} combined from {mutation} and {diskMutation} by {args.User:user} using console {ent.Owner}");
 
         // it isn't discovered so you have to figure out what it is before it's too late...
         _genome.TryAddSequence(mob, result);
         UpdateUI(ent.Owner);
     }
 
+    [SubscribeLocalEvent]
     private void OnCombineCheck(Entity<GeneticsConsoleComponent> ent, ref DoAfterAttemptEvent<CombineDoAfterEvent> args)
     {
         var mob = GetEntity(args.Event.Mob);
@@ -325,14 +327,18 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
         if (now < ent.Comp.NextPrint ||
             i >= ent.Comp.Prints.Count ||
             _disk.GetDisk(ent.Owner) is not {} disk ||
-            disk.Comp.Mutation is not {} mutation)
+            disk.Comp.Mutation is not {} mutation ||
+            !ProtoMan.Resolve(mutation, out var mutationProto))
             return;
 
         var user = args.Actor;
         var cost = ent.Comp.Prints[i].Cost;
+        if (mutationProto.TryComp<MutationCostComponent>(_costName, out var costComp))
+            cost *= costComp.BiomassMultiplier;
+
         if (!TryUseBiomass(ent, cost))
         {
-            _popup.PopupClient(Loc.GetString("genetics-console-missing-biomass"), ent, user);
+            _popup.PopupEntity(Loc.GetString("genetics-console-missing-biomass"), ent, user);
             return;
         }
 
@@ -341,11 +347,10 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
 
         var proto = ent.Comp.Prints[i].Proto;
         var item = PredictedSpawnAtPosition(proto, Transform(ent).Coordinates);
-        _transform.SetLocalRotation(item, 0); // chud engine
         _mutator.AddMutation(item, mutation);
         _audio.PlayPredicted(ent.Comp.PrintSound, ent, user);
 
-        _adminLog.Add(LogType.Genetics, LogImpact.Medium, $"Printed {ToPrettyString(item)} with {mutation} by {ToPrettyString(user)} using console {ToPrettyString(ent)}");
+        _adminLog.Add(LogType.Genetics, LogImpact.Medium, $"Printed {item:item} with {mutation} by {user:user} using console {ent.Owner:console}");
     }
 
     private void Speak(EntityUid uid, string suffix)
@@ -403,7 +408,7 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
             var you = Loc.GetString("genetics-console-damages-you");
             var others = Loc.GetString("genetics-console-damages-others");
             _audio.PlayPvs(ent.Comp.SequenceFailSound, ent);
-            _popup.PopupPredicted(you, others, ent, mob, PopupType.LargeCaution);
+            _popup.PopupEntity(you, others, ent, mob, PopupType.LargeCaution);
             _damage.ChangeDamage(mob, ent.Comp.SequenceFailDamage);
             return false;
         }

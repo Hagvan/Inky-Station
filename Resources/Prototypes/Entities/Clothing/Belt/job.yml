@@ -30,10 +30,6 @@
       - WeldingMask
       - RemoteSignaller
       - UtilityKnife
-      - Hammer # Goobstation
-      - Nailgun # Goobstation
-      - MagazineNailgun # Goobstation
-      - HereticBladeLock # Goobstation
       components:
       - StationMap
       - SprayPainter
@@ -47,6 +43,8 @@
       - TrayScanner
       - GasAnalyzer
       - HandLabeler
+      - EyeProtection #Inky
+      - RadarConsole #inky
   - type: ItemMapper
     sprite: &BeltOverlay Clothing/Belt/belt_overlay.rsi
     mapLayers:
@@ -82,6 +80,20 @@
         whitelist:
           tags:
           - Multitool
+      weldmask: #inky start
+        whitelist:
+          tags:
+          - WeldingMask
+      mass_scanner:
+        whitelist:
+          tags:
+          - GPS
+          components:
+          - RadarConsole
+      meson:
+        whitelist:
+          tags:
+          - MesonGoggles #inky end
   - type: Appearance
 
 - type: entity
@@ -129,7 +141,6 @@
     maxItemSize: Large
     whitelist:
       tags:
-      - Keyring # Goobstation
       - Wrench
       - Bottle
       - Spray
@@ -140,7 +151,7 @@
       - WetFloorSign
       - HolosignProjector
       - Plunger
-      - TrashBagBlue
+      - TrashBagHolding
       - GoldenPlunger
       - WireBrush
       - LightReplacer
@@ -164,10 +175,10 @@
         whitelist:
           tags:
           - TrashBag
-      trashbag_blue:
+      trashbag_holding:
         whitelist:
           tags:
-          - TrashBagBlue
+          - TrashBagHolding
       wetfloorsign:
         whitelist:
           tags:
@@ -225,22 +236,10 @@
       - DiscreteHealthAnalyzer
       - SurgeryTool
       - Dropper
-      # <Goob>
-      - Tourniquet
-      - MedicalPatch
-      - HandheldCrewMonitor
-      # </Goob>
       components:
       - Injector
       - Pill
       - HandLabeler
-      # <Goob>
-      - SurgeryTool
-      - Defibrillator
-      - SyringeGun
-      - GunApplySolution # syndicate dart gun
-      - SolutionCartridge
-      # </Goob>
   - type: ItemMapper
     sprite: *BeltOverlay
     mapLayers:
@@ -300,21 +299,19 @@
   - type: Storage
     whitelist:
       tags:
-      - PlantSampleTaker
       - BotanyShovel
-      - BotanyHoe
       - BotanyHatchet
       - PlantBGone
       - Bottle
       - Syringe
       - CigPack
       - Dropper
-      - PlantAnalyzer # Trauma
       components:
+      - BotanySampleTaker
+      - BotanyHoe
       - Seed
       - Smokable
       - HandLabeler
-      - PlantAnalyzer # Trauma
   - type: ItemMapper
     sprite: *BeltOverlay
     mapLayers:
@@ -324,7 +321,7 @@
           - BotanyHatchet
       hoe:
         whitelist:
-          tags:
+          components:
           - BotanyHoe
       secateurs: # We don't have secateurs and this looks similar enough.
         whitelist:
@@ -428,7 +425,7 @@
   - type: Clothing
     sprite: Clothing/Belt/security.rsi
   - type: ExplosionResistance
-    damageCoefficient: 0.5 # Goob - was 0.9
+    damageCoefficient: 0.9
   - type: Storage
     whitelist:
       tags:
@@ -440,15 +437,9 @@
       - MagazinePistol
       - MagazineMagnum
       - CombatKnife
-      - Truncheon
       - HandGrenade
-      # <Goob>
-      - BolaEnergy # Goobstation
-      - EnergySpeedloader # Goobstation
-      - MilitaryPowerCell # Goobstation
-      # </Goob>
-      components:
       - Stunbaton
+      components:
       - FlashOnTrigger
       - SmokeOnTrigger
       - Flash
@@ -458,7 +449,6 @@
       - DoorRemote
       - Whistle
       - BalloonPopper
-      - ScatteringGrenade # Goob
   - type: ItemMapper
     sprite: *BeltOverlay
     mapLayers:
@@ -468,7 +458,7 @@
           - FlashOnTrigger
       stunbaton:
         whitelist:
-          components:
+          tags:
           - Stunbaton
       tear_gas_grenade:
         whitelist:

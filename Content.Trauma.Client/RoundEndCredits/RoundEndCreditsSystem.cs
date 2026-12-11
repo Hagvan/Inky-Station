@@ -16,17 +16,20 @@ public sealed partial class RoundEndCreditsSystem : EntitySystem
 {
     [Dependency] private IUserInterfaceManager _ui = default!;
     [Dependency] private IClyde _clyde = default!;
-    [Dependency] private ILinkAccountManager _linkAccount = default!;
+    // [Dependency] private ILinkAccountManager _linkAccount = default!; inky
     [Dependency] private IResourceCache _cache = default!;
-    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+
+    // inky
+    [Dependency] private IPrototypeManager _proto = default!;
+    // /inky
 
     private float _timer;
     private EndRoundCreditsControl? _creditsContainer;
     private BoxContainer? _exitContainer;
     private bool _showCredits = true;
-    private float _uiScale;
+    private float _uiScale = 1f;
     private bool Debug = false; // Set this to true if you want a bunch of dummy characters to spawn
 
     // <inky>
@@ -36,13 +39,12 @@ public sealed partial class RoundEndCreditsSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeNetworkEvent<RoundEndMessageEvent>(OnRoundEnd);
-        SubscribeNetworkEvent<RoundRestartCleanupEvent>(OnRoundCleanup);
 
         Subs.CVar(_cfg, TraumaCVars.PlayMovieEndCredits, x => _showCredits = x, true);
         Subs.CVar(_cfg, CVars.DisplayUIScale, x => _uiScale = x, true);
     }
 
+    [SubscribeNetworkEvent]
     private void OnRoundCleanup(RoundRestartCleanupEvent ev)
     {
         if (!_showCredits)
@@ -51,6 +53,7 @@ public sealed partial class RoundEndCreditsSystem : EntitySystem
         CloseCredits();
     }
 
+    [SubscribeNetworkEvent]
     private void OnRoundEnd(RoundEndMessageEvent message)
     {
         if (!_showCredits)
@@ -58,16 +61,17 @@ public sealed partial class RoundEndCreditsSystem : EntitySystem
 
         var shoutout = "John Nanotrasen";
         // <inky>
-        if (_proto.TryIndex(datasetId, out var dataset))
+        if (_proto.TryIndex(datasetId, out _))
             shoutout = _random.Pick(_proto.Index(datasetId));
         // var patrons = _linkAccount.GetPatrons();
         // if (patrons.Count != 0)
         //     shoutout = _random.Pick(patrons).Name;
         // </inky>
 
+        var scale = _uiScale == 0f ? _ui.DefaultUIScale : _uiScale;
         var credits = new EndRoundCreditsControl();
-        credits.SetSize = _clyde.MainWindow.Size / _uiScale;
-        credits.Populate(message, _cache, _proto, shoutout, Debug);
+        credits.SetSize = _clyde.MainWindow.Size / scale;
+        credits.Populate(message, _cache, ProtoMan, shoutout, Debug);
 
         var rand = new RobustRandom();
         rand.SetSeed(message.RoundId);

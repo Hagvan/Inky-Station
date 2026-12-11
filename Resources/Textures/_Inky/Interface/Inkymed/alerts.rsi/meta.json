@@ -12,6 +12,24 @@
       },
       {
           "name": "heartstop"
+      },
+      {
+          "name": "adrenaline"
+      },
+      {
+          "name": "autism"
+      },
+      {
+          "name": "lobotomy"
+      },
+      {
+        "name": "lung-oxy"
+      },
+      {
+          "name": "lung-oxy-severe"
+      },
+      {
+          "name": "lung-oxy-max"
       }
   ]
 }

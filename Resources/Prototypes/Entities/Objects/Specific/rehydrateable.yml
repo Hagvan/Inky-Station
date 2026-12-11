@@ -10,6 +10,10 @@
     - SolutionCube
   - type: RefillableSolution
     solution: cube
+  - type: DrawableSolution
+    solution: cube
+  - type: InjectableSolution
+    solution: cube
   - type: Reactive
     reactions:
     - reagents: [Water]
@@ -254,6 +258,25 @@
   components:
   - type: Rehydratable
     possibleSpawns:
+    # <Trauma>
+    - MobBearSea
+    - MobSquidSea
+    - MobSpiderCrabSea
+    - MobKraitSea
+    - MobArcherSea
+    - MobBunnyEvil
+    - MobEelSea
+    - MobCobra
+    - MobYellowBellySnake
+    - MobMantis
+    - MobMantisShrimp
+    - MobShrimp
+    - MobDartFrog2
+    - MobDartFrog4
+    - MobDartFrog5
+    - MobCobraSpace
+    - MobGorillaAngry
+    # </Trauma>
     - MobCarpHolo
     - MobAngryBee
     - MobAdultSlimesYellowAngry

@@ -63,6 +63,7 @@ public sealed partial class WoundedSoldierSystem : EntitySystem
         args.Damage = DamageSpecifier.ApplyModifierSet(args.Damage, GetResistances(ratio));
     }
 
+    // TODO: make this event not be broadcast
     private void OnHit(MeleeHitEvent args)
     {
         var user = args.User;
@@ -152,6 +153,7 @@ public sealed partial class WoundedSoldierSystem : EntitySystem
                 { "Blunt", coef },
                 { "Slash", coef },
                 { "Piercing", coef },
+                // { "Ballistic", coef }, what the fck
                 { "Heat", coef },
                 { "Clod", coef },
                 { "Bloodloss", coef },
