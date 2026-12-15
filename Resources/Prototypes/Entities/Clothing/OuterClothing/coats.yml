@@ -39,6 +39,18 @@
         Heat: 0.8
 
 - type: entity
+  parent: ClothingOuterCoatDetective
+  id: ClothingOuterCoatGubamiDetective
+  name: mr gubami coat
+  description: Let's you shoulder charge criminals into the wall
+  components:
+  - type: Sprite
+    sprite: Clothing/OuterClothing/Coats/gubami_coat.rsi
+  - type: Clothing
+    sprite: Clothing/OuterClothing/Coats/gubami_coat.rsi
+  - type: ShieldCharge # Inky temporary
+
+- type: entity
   parent: [ClothingOuterCoatDetectiveLoadout]
   id: ClothingOuterCoatDetectiveLoadoutGrey
   name: noir armored trenchcoat

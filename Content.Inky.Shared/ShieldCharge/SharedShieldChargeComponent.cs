@@ -47,6 +47,8 @@ public sealed partial class SharedShieldChargeComponent : Component
     public SoundSpecifier EntityCollisionSound = new SoundCollectionSpecifier("WeakHit");
     [DataField, AutoNetworkedField]
     public SoundSpecifier StrongEntityCollisionSound = new SoundCollectionSpecifier("ShieldEntityCollisionSounds");
+    [DataField, AutoNetworkedField]
+    public List<EntityUid> DraggedEntities = new List<EntityUid>();
 
     // Only relevant for client
     public Vector2 LastAfterimagePosition = Vector2.Zero;

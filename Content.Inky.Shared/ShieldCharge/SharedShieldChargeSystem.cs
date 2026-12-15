@@ -1,11 +1,15 @@
+using System.Numerics;
 using Content.Inky.Common.ShieldCharge;
 using Content.Shared.Actions;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Inventory.Events;
 using Content.Shared.Movement.Components;
+using Content.Shared.Power.Components;
 using Content.Shared.Speech.Components;
+using Content.Shared.Stunnable;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Network;
 using Robust.Shared.Physics.Components;
@@ -25,6 +29,7 @@ public sealed partial class SharedShieldChargeSystem : EntitySystem
     [Dependency] private INetManager _net = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
 
     public override void Initialize()
@@ -34,27 +39,39 @@ public sealed partial class SharedShieldChargeSystem : EntitySystem
         SubscribeLocalEvent<SharedShieldChargeComponent, GetItemActionsEvent>(OnGetActions);
         SubscribeLocalEvent<SharedShieldChargeComponent, ShieldChargeEvent>(OnAction);
 
-        SubscribeLocalEvent<SharedShieldChargeComponent, GotEquippedHandEvent>(OnEquip);
-        SubscribeLocalEvent<SharedShieldChargeComponent, GotUnequippedHandEvent>(OnUnequip);
         SubscribeLocalEvent<SharedShieldChargeComponent, DroppedEvent>(OnDrop);
         SubscribeLocalEvent<SharedShieldChargeComponent, UseInHandEvent>(OnUseInHand);
+        SubscribeLocalEvent<SharedShieldChargeComponent, GotEquippedEvent>(OnEquip);
+        SubscribeLocalEvent<SharedShieldChargeComponent, GotUnequippedEvent>(OnUnequip);
 
         SubscribeAllEvent<ShieldBashRequestEvent>(OnShieldBashRequest);
 
-        if (_net.IsClient)
-            SubscribeLocalEvent<ShieldChargingComponent, StartCollideEvent>(OnCollide);
+        if (_net.IsServer) // was isclient for clientside hitreg
+        {
+            SubscribeLocalEvent<ShieldChargingComponent, StartCollideEvent>(OnStartCollide);
+            SubscribeLocalEvent<ShieldChargingComponent, EndCollideEvent>(OnEndCollide);
+        }
+
     }
 
-    private void OnCollide(Entity<ShieldChargingComponent> ent, ref StartCollideEvent args)
+    private void OnStartCollide(Entity<ShieldChargingComponent> ent, ref StartCollideEvent args)
+    {
+        OnCollide(ent, args.OtherEntity);
+    }
+
+    private void OnEndCollide(Entity<ShieldChargingComponent> ent, ref EndCollideEvent args)
+    {
+        OnCollide(ent, args.OtherEntity);
+    }
+
+    private void OnCollide(Entity<ShieldChargingComponent> ent, EntityUid uid)
     {
         if (!_timing.IsFirstTimePredicted)
             return;
 
-        var other = args.OtherEntity;
-
-        if (TryComp<SharedShieldChargeComponent>(ent.Comp.ChargeProvider, out var chargeComp) && HasComp<InputMoverComponent>(other))
+        if (HasComp<InputMoverComponent>(uid))
         {
-            RaisePredictiveEvent(new ShieldBashRequestEvent(GetNetEntity(other), GetNetEntity(ent.Comp.ChargeProvider)));
+            RaiseLocalEvent(new ShieldBashRequestEvent(GetNetEntity(uid), GetNetEntity(ent.Comp.ChargeProvider))); // was predictiveevent for client side hitreg
         }
     }
 
@@ -71,11 +88,23 @@ public sealed partial class SharedShieldChargeSystem : EntitySystem
             chargeComp.User.HasValue &&
             TryComp<InputMoverComponent>(chargeComp.User.Value, out var inputMoverComponent))
         {
-            if (_net.IsServer)
-                _stamina.TakeStaminaDamage(target, chargeComp.ChargeVelocity * 8f * (float) (_timing.CurTime - chargeComp.ChargeStartTime).TotalSeconds);
-            inputMoverComponent.CanMove = true;
-            Dirty(chargeComp.User.Value, inputMoverComponent);
-            EndCharge(chargeProvider, chargeComp, collided: true, hitEntity: true);
+            StartDraggingEntity(chargeProvider, chargeComp, target);
+        }
+    }
+
+    private void StartDraggingEntity(EntityUid charge, SharedShieldChargeComponent chargeComponent, EntityUid target)
+    {
+        if (chargeComponent.DraggedEntities.Contains(target))
+            return;
+        if (TryComp<InputMoverComponent>(target, out var inputMoverComponent) &&
+            chargeComponent.User.HasValue)
+        {
+            inputMoverComponent.CanMove = false;
+            Dirty(target, inputMoverComponent);
+            chargeComponent.DraggedEntities.Add(target);
+            Dirty(charge, chargeComponent);
+            _transform.SetParent(target, chargeComponent.User.Value);
+            _transform.SetLocalPosition(target, Vector2.Zero);
         }
     }
 
@@ -137,15 +166,15 @@ public sealed partial class SharedShieldChargeSystem : EntitySystem
         ent.Comp.User = null;
     }
 
-    private void OnUnequip(Entity<SharedShieldChargeComponent> ent, ref GotUnequippedHandEvent args)
+    private void OnUnequip(Entity<SharedShieldChargeComponent> ent, ref GotUnequippedEvent args)
     {
         EndCharge(ent.Owner, ent.Comp);
         ent.Comp.User = null;
     }
 
-    private void OnEquip(Entity<SharedShieldChargeComponent> ent, ref GotEquippedHandEvent args)
+    private void OnEquip(Entity<SharedShieldChargeComponent> ent, ref GotEquippedEvent args)
     {
-        ent.Comp.User = args.User;
+        ent.Comp.User = args.EquipTarget;
     }
 
     private void OnAction(Entity<SharedShieldChargeComponent> ent, ref ShieldChargeEvent args)
@@ -214,17 +243,52 @@ public sealed partial class SharedShieldChargeSystem : EntitySystem
         {
             RemComp<ShieldChargingComponent>(component.User.Value);
         }
-        Dirty(uid, component);
+
         if (collided)
-            if (hitEntity)
+        {
+            if (component.DraggedEntities.Count > 0)
             {
-                if ((_timing.CurTime - component.ChargeStartTime).TotalSeconds >= 1.125)
+                _audio.PlayPredicted(component.StrongEntityCollisionSound, uid, component.User);
+                /*if ((_timing.CurTime - component.ChargeStartTime).TotalSeconds >= 1.125)
+                {
                     _audio.PlayPredicted(component.StrongEntityCollisionSound, uid, component.User);
+                    foreach (var ent in component.DraggedEntities)
+                    {
+                        _stun.AddKnockdownTime(ent, TimeSpan.FromSeconds(5));
+                    }
+                }
                 else
+                {
                     _audio.PlayPredicted(component.EntityCollisionSound, uid, component.User);
+                    foreach (var ent in component.DraggedEntities)
+                    {
+                        _stun.AddKnockdownTime(ent, TimeSpan.FromSeconds(2));
+                    }
+                }*/
+                if (_net.IsServer)
+                {
+                    foreach (var ent in component.DraggedEntities)
+                    {
+                        _stamina.TakeStaminaDamage(ent, component.ChargeVelocity * 8f * (float) (_timing.CurTime - component.ChargeStartTime).TotalSeconds);
+                    }
+                }
             }
             else
                 _audio.PlayPredicted(component.WallCollisionSound, uid, component.User);
+        }
+
+        foreach (var ent in component.DraggedEntities)
+        {
+            if (TryComp<InputMoverComponent>(ent, out var inputMover))
+            {
+                inputMover.CanMove = true;
+                Dirty(ent, inputMover);
+            }
+            _transform.AttachToGridOrMap(ent);
+        }
+        component.DraggedEntities.Clear();
+
+        Dirty(uid, component);
     }
 }
 

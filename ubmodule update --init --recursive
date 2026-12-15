@@ -1,0 +1,368 @@
+[1mdiff --git a/Content.Inky.Client/ShieldCharge/ClientShieldChargeAfterImageSystem.cs b/Content.Inky.Client/ShieldCharge/ClientShieldChargeAfterImageSystem.cs[m
+[1mnew file mode 100644[m
+[1mindex 0000000000..f88268c7ce[m
+[1m--- /dev/null[m
+[1m+++ b/Content.Inky.Client/ShieldCharge/ClientShieldChargeAfterImageSystem.cs[m
+[36m@@ -0,0 +1,91 @@[m
+[32m+[m[32mnamespace Content.Inky.Client.ShieldCharge;[m
+[32m+[m
+[32m+[m[32musing Content.Inky.Common.ShieldCharge;[m
+[32m+[m[32musing Content.Inky.Shared.ShieldCharge;[m
+[32m+[m[32musing Content.Shared.Tag;[m
+[32m+[m[32musing Robust.Client.GameObjects;[m
+[32m+[m[32musing Robust.Shared.Map;[m
+[32m+[m[32musing Robust.Shared.Prototypes;[m
+[32m+[m[32musing Robust.Shared.Timing;[m
+[32m+[m[32musing System.Numerics;[m
+[32m+[m
+[32m+[m[32mpublic sealed partial class ClientShieldChargeAfterimageSystem : EntitySystem[m
+[32m+[m[32m{[m
+[32m+[m[32m    [Dependency] private SpriteSystem _sprite = default!;[m
+[32m+[m[32m    [Dependency] private TagSystem _tagSystem = default!;[m
+[32m+[m[32m    [Dependency] private IGameTiming _timing = default!;[m
+[32m+[m
+[32m+[m[32m    private static readonly ProtoId<TagPrototype> HideContextMenuTag = "HideContextMenu";[m
+[32m+[m
+[32m+[m[32m    public override void Update(float frameTime)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        if (!_timing.IsFirstTimePredicted)[m
+[32m+[m[32m            return;[m
+[32m+[m
+[32m+[m[32m        var query1 = EntityQueryEnumerator<SharedActiveShieldChargeComponent, SharedShieldChargeComponent>();[m
+[32m+[m[32m        while (query1.MoveNext(out var uid, out var _, out var chargerComp))[m
+[32m+[m[32m        {[m
+[32m+[m[32m            if (chargerComp.User.HasValue)[m
+[32m+[m[32m            {[m
+[32m+[m[32m                var transform = Transform(chargerComp.User.Value);[m
+[32m+[m[32m                var coordinates = transform.Coordinates;[m
+[32m+[m
+[32m+[m[32m                if (chargerComp.LastAfterimageTime < chargerComp.ChargeStartTime) // was last afterimage from a previous charge? if so, reset it to the current time[m
+[32m+[m[32m                {[m
+[32m+[m[32m                    chargerComp.LastAfterimageTime = _timing.CurTime;[m
+[32m+[m[32m                    chargerComp.LastAfterimagePosition = coordinates.Position;[m
+[32m+[m[32m                    continue;[m
+[32m+[m[32m                }[m
+[32m+[m
+[32m+[m[32m                var prevAfterimage = chargerComp.LastAfterimagePosition;[m
+[32m+[m[32m                var dist = Vector2.Distance(prevAfterimage, coordinates.Position);[m
+[32m+[m[32m                var dir = (coordinates.Position - prevAfterimage).Normalized();[m
+[32m+[m[32m                var pos = prevAfterimage;[m
+[32m+[m[32m                while (dist >= 0.6f)[m
+[32m+[m[32m                {[m
+[32m+[m[32m                    pos += dir * 0.6f;[m
+[32m+[m[32m                    dist -= 0.6f;[m
+[32m+[m[32m                    SpawnAfterimage(chargerComp.User.Value, new MapCoordinates(pos, transform.MapID), _timing.CurTime);[m
+[32m+[m[32m                }[m
+[32m+[m[32m                chargerComp.LastAfterimagePosition = pos;[m
+[32m+[m[32m                chargerComp.LastAfterimageTime = _timing.CurTime;[m
+[32m+[m[32m            }[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        var query2 = EntityQueryEnumerator<ShieldChargeAfterimageComponent>();[m
+[32m+[m[32m        while (query2.MoveNext(out var uid, out var afterimageComp))[m
+[32m+[m[32m        {[m
+[32m+[m[32m            if (TryComp<SpriteComponent>(uid, out var afterimageSprite))[m
+[32m+[m[32m            {[m
+[32m+[m[32m                var alpha = (float) Math.Clamp(0.7 / 1f * (1f - (_timing.CurTime - afterimageComp.TimeCreated).TotalSeconds), 0f, 0.7f);[m
+[32m+[m[32m                if (alpha == 0f)[m
+[32m+[m[32m                {[m
+[32m+[m[32m                    QueueDel(uid);[m
+[32m+[m[32m                    continue;[m
+[32m+[m[32m                }[m
+[32m+[m[32m                _sprite.SetColor((uid, afterimageSprite), afterimageSprite.Color.WithAlpha(alpha));[m
+[32m+[m[32m                _sprite.ForceUpdate(uid);[m
+[32m+[m[32m            }[m
+[32m+[m[32m        }[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private void SpawnAfterimage(EntityUid uid, MapCoordinates pos, TimeSpan timeCreated)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        var xform = Transform(uid);[m
+[32m+[m[32m        var afterimage = Spawn(null, pos);[m
+[32m+[m
+[32m+[m[32m        var afterimageComp = EnsureComp<ShieldChargeAfterimageComponent>(afterimage);[m
+[32m+[m
+[32m+[m[32m        if (!TryComp<SpriteComponent>(uid, out var userSprite))[m
+[32m+[m[32m            return;[m
+[32m+[m
+[32m+[m[32m        _tagSystem.AddTag(afterimage, HideContextMenuTag);[m
+[32m+[m
+[32m+[m[32m        var afterimageSprite = EnsureComp<SpriteComponent>(afterimage);[m
+[32m+[m[32m        _sprite.CopySprite((uid, userSprite), (afterimage, afterimageSprite));[m
+[32m+[m[32m        _sprite.SetColor((afterimage, afterimageSprite), afterimageSprite.Color.WithAlpha(0.7f));[m
+[32m+[m[32m        afterimageSprite.EnableDirectionOverride = true;[m
+[32m+[m[32m        afterimageSprite.DirectionOverride = xform.LocalRotation.GetCardinalDir();[m
+[32m+[m[32m        afterimageComp.TimeCreated = timeCreated;[m
+[32m+[m[32m    }[m
+[32m+[m[32m}[m
+[1mdiff --git a/Content.Inky.Client/ShieldCharge/ShieldChargeAfterimageComponent.cs b/Content.Inky.Client/ShieldCharge/ShieldChargeAfterimageComponent.cs[m
+[1mnew file mode 100644[m
+[1mindex 0000000000..6093f05c96[m
+[1m--- /dev/null[m
+[1m+++ b/Content.Inky.Client/ShieldCharge/ShieldChargeAfterimageComponent.cs[m
+[36m@@ -0,0 +1,9 @@[m
+[32m+[m[32mnamespace Content.Inky.Client.ShieldCharge;[m
+[32m+[m
+[32m+[m[32m[RegisterComponent][m
+[32m+[m[32mpublic sealed partial class ShieldChargeAfterimageComponent : Component[m
+[32m+[m[32m{[m
+[32m+[m[32m    [DataField][m
+[32m+[m[32m    public TimeSpan TimeCreated;[m
+[32m+[m
+[32m+[m[32m}[m
+[1mdiff --git a/Content.Inky.Shared/ShieldCharge/SharedActiveShieldChargeComponent.cs b/Content.Inky.Shared/ShieldCharge/SharedActiveShieldChargeComponent.cs[m
+[1mnew file mode 100644[m
+[1mindex 0000000000..3bd619afa6[m
+[1m--- /dev/null[m
+[1m+++ b/Content.Inky.Shared/ShieldCharge/SharedActiveShieldChargeComponent.cs[m
+[36m@@ -0,0 +1,7 @@[m
+[32m+[m[32musing Robust.Shared.GameStates;[m
+[32m+[m
+[32m+[m[32mnamespace Content.Inky.Shared.ShieldCharge;[m
+[32m+[m
+[32m+[m[32m[RegisterComponent, NetworkedComponent][m
+[32m+[m[32mpublic sealed partial class SharedActiveShieldChargeComponent : Component[m
+[32m+[m[32m{ }[m
+[1mdiff --git a/Content.Inky.Shared/ShieldCharge/SharedShieldChargeComponent.cs b/Content.Inky.Shared/ShieldCharge/SharedShieldChargeComponent.cs[m
+[1mnew file mode 100644[m
+[1mindex 0000000000..8171c73107[m
+[1m--- /dev/null[m
+[1m+++ b/Content.Inky.Shared/ShieldCharge/SharedShieldChargeComponent.cs[m
+[36m@@ -0,0 +1,54 @@[m
+[32m+[m[32musing Robust.Shared.Audio;[m
+[32m+[m[32musing Robust.Shared.GameStates;[m
+[32m+[m[32musing Robust.Shared.Prototypes;[m
+[32m+[m[32musing Robust.Shared.Serialization;[m
+[32m+[m[32musing System.Numerics;[m
+[32m+[m
+[32m+[m[32mnamespace Content.Inky.Common.ShieldCharge;[m
+[32m+[m
+[32m+[m[32m[RegisterComponent, NetworkedComponent, AutoGenerateComponentState][m
+[32m+[m[32mpublic sealed partial class SharedShieldChargeComponent : Component[m
+[32m+[m[32m{[m
+[32m+[m[32m    // Start-end controls[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public bool IsCharging = false;[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public TimeSpan ChargeStartTime;[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public TimeSpan Duration = TimeSpan.FromSeconds(1.5f);[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public TimeSpan GracePeriod = TimeSpan.FromSeconds(0.3f);[m
+[32m+[m
+[32m+[m[32m    // Charge characteristics[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public float TurnRate = 180f;[m
+[32m+[m
+[32m+[m[32m    // Technical stuff - update method[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public TimeSpan PrevTime;[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public Angle ChargeDirection;[m
+[32m+[m
+[32m+[m
+[32m+[m[32m    // Technical stuff - actions[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public EntProtoId ShieldChargeAction = "ActionShieldCharge";[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public EntityUid? ShieldChargeActionEntity;[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public EntityUid? User;[m
+[32m+[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public float ChargeVelocity = 24f;[m
+[32m+[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public SoundSpecifier WallCollisionSound = new SoundCollectionSpecifier("ShieldWallCollisionSounds");[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public SoundSpecifier EntityCollisionSound = new SoundCollectionSpecifier("WeakHit");[m
+[32m+[m[32m    [DataField, AutoNetworkedField][m
+[32m+[m[32m    public SoundSpecifier StrongEntityCollisionSound = new SoundCollectionSpecifier("ShieldEntityCollisionSounds");[m
+[32m+[m
+[32m+[m[32m    // Only relevant for client[m
+[32m+[m[32m    public Vector2 LastAfterimagePosition = Vector2.Zero;[m
+[32m+[m[32m    public TimeSpan LastAfterimageTime = TimeSpan.Zero;[m
+[32m+[m[32m}[m
+[1mdiff --git a/Content.Inky.Shared/ShieldCharge/SharedShieldChargeSystem.cs b/Content.Inky.Shared/ShieldCharge/SharedShieldChargeSystem.cs[m
+[1mnew file mode 100644[m
+[1mindex 0000000000..292c68b013[m
+[1m--- /dev/null[m
+[1m+++ b/Content.Inky.Shared/ShieldCharge/SharedShieldChargeSystem.cs[m
+[36m@@ -0,0 +1,242 @@[m
+[32m+[m[32musing Content.Inky.Common.ShieldCharge;[m
+[32m+[m[32musing Content.Shared.Actions;[m
+[32m+[m[32musing Content.Shared.CombatMode;[m
+[32m+[m[32musing Content.Shared.Damage.Systems;[m
+[32m+[m[32musing Content.Shared.Hands;[m
+[32m+[m[32musing Content.Shared.Interaction.Events;[m
+[32m+[m[32musing Content.Shared.Movement.Components;[m
+[32m+[m[32musing Content.Shared.Speech.Components;[m
+[32m+[m[32musing Robust.Shared.Audio.Systems;[m
+[32m+[m[32musing Robust.Shared.Network;[m
+[32m+[m[32musing Robust.Shared.Physics.Components;[m
+[32m+[m[32musing Robust.Shared.Physics.Events;[m
+[32m+[m[32musing Robust.Shared.Physics.Systems;[m
+[32m+[m[32musing Robust.Shared.Prototypes;[m
+[32m+[m[32musing Robust.Shared.Serialization;[m
+[32m+[m[32musing Robust.Shared.Timing;[m
+[32m+[m
+[32m+[m[32mnamespace Content.Inky.Shared.ShieldCharge;[m
+[32m+[m
+[32m+[m[32mpublic sealed partial class SharedShieldChargeSystem : EntitySystem[m
+[32m+[m[32m{[m
+[32m+[m[32m    [Dependency] private SharedPhysicsSystem _physics = default!;[m
+[32m+[m[32m    [Dependency] private IGameTiming _timing = default!;[m
+[32m+[m[32m    [Dependency] private SharedStaminaSystem _stamina = default!;[m
+[32m+[m[32m    [Dependency] private INetManager _net = default!;[m
+[32m+[m[32m    [Dependency] private SharedAudioSystem _audio = default!;[m
+[32m+[m[32m    [Dependency] private IPrototypeManager _proto = default!;[m
+[32m+[m
+[32m+[m
+[32m+[m[32m    public override void Initialize()[m
+[32m+[m[32m    {[m
+[32m+[m[32m        base.Initialize();[m
+[32m+[m
+[32m+[m[32m        SubscribeLocalEvent<SharedShieldChargeComponent, GetItemActionsEvent>(OnGetActions);[m
+[32m+[m[32m        SubscribeLocalEvent<SharedShieldChargeComponent, ShieldChargeEvent>(OnAction);[m
+[32m+[m
+[32m+[m[32m        SubscribeLocalEvent<SharedShieldChargeComponent, GotEquippedHandEvent>(OnEquip);[m
+[32m+[m[32m        SubscribeLocalEvent<SharedShieldChargeComponent, GotUnequippedHandEvent>(OnUnequip);[m
+[32m+[m[32m        SubscribeLocalEvent<SharedShieldChargeComponent, DroppedEvent>(OnDrop);[m
+[32m+[m[32m        SubscribeLocalEvent<SharedShieldChargeComponent, UseInHandEvent>(OnUseInHand);[m
+[32m+[m
+[32m+[m[32m        SubscribeAllEvent<ShieldBashRequestEvent>(OnShieldBashRequest);[m
+[32m+[m
+[32m+[m[32m        if (_net.IsClient)[m
+[32m+[m[32m            SubscribeLocalEvent<ShieldChargingComponent, StartCollideEvent>(OnCollide);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private void OnCollide(Entity<ShieldChargingComponent> ent, ref StartCollideEvent args)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        if (!_timing.IsFirstTimePredicted)[m
+[32m+[m[32m            return;[m
+[32m+[m
+[32m+[m[32m        var other = args.OtherEntity;[m
+[32m+[m
+[32m+[m[32m        if (TryComp<SharedShieldChargeComponent>(ent.Comp.ChargeProvider, out var chargeComp) && HasComp<InputMoverComponent>(other))[m
+[32m+[m[32m        {[m
+[32m+[m[32m            RaisePredictiveEvent(new ShieldBashRequestEvent(GetNetEntity(other), GetNetEntity(ent.Comp.ChargeProvider)));[m
+[32m+[m[32m        }[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private void OnUseInHand(Entity<SharedShieldChargeComponent> ent, ref UseInHandEvent args)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        StartCharge(ent.Owner, ent.Comp);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private void OnShieldBashRequest(ShieldBashRequestEvent ev)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        var target = GetEntity(ev.Target);[m
+[32m+[m[32m        var chargeProvider = GetEntity(ev.ChargeProvider);[m
+[32m+[m[32m        if (TryComp<SharedShieldChargeComponent>(chargeProvider, out var chargeComp) &&[m
+[32m+[m[32m            chargeComp.User.HasValue &&[m
+[32m+[m[32m            TryComp<InputMoverComponent>(chargeComp.User.Value, out var inputMoverComponent))[m
+[32m+[m[32m        {[m
+[32m+[m[32m            if (_net.IsServer)[m
+[32m+[m[32m                _stamina.TakeStaminaDamage(target, chargeComp.ChargeVelocity * 8f * (float) (_timing.CurTime - chargeComp.ChargeStartTime).TotalSeconds);[m
+[32m+[m[32m            inputMoverComponent.CanMove = true;[m
+[32m+[m[32m            Dirty(chargeComp.User.Value, inputMoverComponent);[m
+[32m+[m[32m            EndCharge(chargeProvider, chargeComp, collided: true, hitEntity: true);[m
+[32m+[m[32m        }[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public override void Update(float frameTime)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        base.Update(frameTime);[m
+[32m+[m[32m        var query = EntityQueryEnumerator<SharedActiveShieldChargeComponent, SharedShieldChargeComponent>();[m
+[32m+[m[32m        while (query.MoveNext(out var uid, out var _, out var chargerComp))[m
+[32m+[m[32m        {[m
+[32m+[m[32m            if (chargerComp.IsCharging)[m
+[32m+[m[32m            {[m
+[32m+[m[32m                if (TryComp<TransformComponent>(chargerComp.User, out var transformComponent)[m
+[32m+[m[32m                    && TryComp<PhysicsComponent>(chargerComp.User, out var physicsComponent))[m
+[32m+[m[32m                {[m
+[32m+[m[32m                    var desiredAngle = transformComponent.LocalRotation;[m
+[32m+[m[32m                    if (!desiredAngle.EqualsApprox(chargerComp.ChargeDirection))[m
+[32m+[m[32m                    {[m
+[32m+[m[32m                        var delta = Angle.ShortestDistance(chargerComp.ChargeDirection, desiredAngle);[m
+[32m+[m[32m                        var maxTurn = Angle.FromDegrees(chargerComp.TurnRate * (_timing.CurTime - chargerComp.PrevTime).TotalSeconds);[m
+[32m+[m
+[32m+[m[32m                        if (delta > maxTurn)[m
+[32m+[m[32m                        {[m
+[32m+[m[32m                            delta = maxTurn;[m
+[32m+[m[32m                        }[m
+[32m+[m[32m                        else if (delta <= -maxTurn)[m
+[32m+[m[32m                        {[m
+[32m+[m[32m                            delta = -maxTurn;[m
+[32m+[m[32m                        }[m
+[32m+[m
+[32m+[m[32m                        chargerComp.ChargeDirection += delta;[m
+[32m+[m[32m                    }[m
+[32m+[m
+[32m+[m[32m                    if (_timing.CurTime > chargerComp.ChargeStartTime + chargerComp.Duration)[m
+[32m+[m[32m                    {[m
+[32m+[m[32m                        EndCharge(uid, chargerComp);[m
+[32m+[m[32m                        continue;[m
+[32m+[m[32m                    }[m
+[32m+[m
+[32m+[m[32m                    if (_timing.CurTime > chargerComp.ChargeStartTime + chargerComp.GracePeriod[m
+[32m+[m[32m                        && physicsComponent.LinearVelocity.Length() < 1f[m
+[32m+[m[32m                        || _timing.CurTime > chargerComp.ChargeStartTime + chargerComp.Duration)[m
+[32m+[m[32m                    {[m
+[32m+[m[32m                        EndCharge(uid, chargerComp, collided: true);[m
+[32m+[m[32m                        continue;[m
+[32m+[m[32m                    }[m
+[32m+[m
+[32m+[m[32m                    chargerComp.PrevTime = _timing.CurTime;[m
+[32m+[m
+[32m+[m[32m                    Dirty(uid, chargerComp);[m
+[32m+[m[32m                    _physics.SetLinearVelocity(chargerComp.User.Value, chargerComp.ChargeDirection.ToWorldVec() * chargerComp.ChargeVelocity);[m
+[32m+[m[32m                }[m
+[32m+[m[32m            }[m
+[32m+[m[32m        }[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private void OnDrop(Entity<SharedShieldChargeComponent> ent, ref DroppedEvent args)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        EndCharge(ent.Owner, ent.Comp);[m
+[32m+[m[32m        ent.Comp.User = null;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private void OnUnequip(Entity<SharedShieldChargeComponent> ent, ref GotUnequippedHandEvent args)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        EndCharge(ent.Owner, ent.Comp);[m
+[32m+[m[32m        ent.Comp.User = null;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private void OnEquip(Entity<SharedShieldChargeComponent> ent, ref GotEquippedHandEvent args)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        ent.Comp.User = args.User;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private void OnAction(Entity<SharedShieldChargeComponent> ent, ref ShieldChargeEvent args)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        StartCharge(ent.Owner, ent.Comp);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private void OnGetActions(EntityUid uid, SharedShieldChargeComponent component, GetItemActionsEvent args)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        args.AddAction(ref component.ShieldChargeActionEntity, component.ShieldChargeAction);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m
+[32m+[m[32m    private void StartCharge(EntityUid uid, SharedShieldChargeComponent component)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        if (TryComp<CombatModeComponent>(component.User, out var comp) && comp.IsInCombatMode)[m
+[32m+[m[32m        {[m
+[32m+[m[32m            if (TryComp<InputMoverComponent>(component.User, out var inputMoverComponent))[m
+[32m+[m[32m            {[m
+[32m+[m[32m                inputMoverComponent.CanMove = false;[m
+[32m+[m[32m                Dirty(component.User.Value, inputMoverComponent);[m
+[32m+[m[32m                component.IsCharging = true;[m
+[32m+[m[32m                component.ChargeStartTime = _timing.CurTime;[m
+[32m+[m[32m                component.PrevTime = _timing.CurTime;[m
+[32m+[m[32m                if (TryComp<TransformComponent>(component.User, out var transformComponent))[m
+[32m+[m[32m                    component.ChargeDirection = transformComponent.LocalRotation;[m
+[32m+[m[32m                var chargingComp = EnsureComp<ShieldChargingComponent>(component.User.Value);[m
+[32m+[m[32m                chargingComp.ChargeProvider = uid;[m
+[32m+[m[32m                EnsureComp<SharedActiveShieldChargeComponent>(uid);[m

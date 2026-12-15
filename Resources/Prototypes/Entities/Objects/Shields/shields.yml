@@ -25,7 +25,6 @@
       messages: ShieldMessages
     - type: StaticPrice
       price: 100
-    - type: ShieldCharge # Inky temporary
 
 - type: entity
   abstract: true
